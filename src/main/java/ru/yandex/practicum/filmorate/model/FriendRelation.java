@@ -12,7 +12,7 @@ public class FriendRelation {
     Long user2;
     Status status;
 
-    public enum Status{
+    public enum Status {
         APPROVED,
         NOT_APPROVED
     }
