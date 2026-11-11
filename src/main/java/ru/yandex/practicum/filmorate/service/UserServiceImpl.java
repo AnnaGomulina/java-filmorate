@@ -5,12 +5,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.filmorate.exception.ConditionsNotMetException;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
+import ru.yandex.practicum.filmorate.model.FriendRelation;
 import ru.yandex.practicum.filmorate.model.User;
 import ru.yandex.practicum.filmorate.storage.UserStorage;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -23,8 +25,8 @@ public class UserServiceImpl implements UserService {
         checkUserExists(id1);
         checkUserExists(id2);
         log.info("Пользователь с id {} добавил друга с id {}", id1, id2);
-        userStorage.get(id1).getFriends().add(id2);
-        userStorage.get(id2).getFriends().add(id1);
+        userStorage.get(id1).getFriends().add(new FriendRelation(id1, id2, FriendRelation.Status.NOT_APPROVED));
+        userStorage.get(id2).getFriends().add(new FriendRelation(id2, id1, FriendRelation.Status.NOT_APPROVED));
     }
 
     @Override
@@ -32,8 +34,8 @@ public class UserServiceImpl implements UserService {
         checkUserExists(id1);
         checkUserExists(id2);
         log.info("Пользователь с id {} удалил друга с id {}", id1, id2);
-        userStorage.get(id1).getFriends().remove(id2);
-        userStorage.get(id2).getFriends().remove(id1);
+        userStorage.get(id1).getFriends().removeIf(relation -> relation.getUser2().equals(id2));
+        userStorage.get(id2).getFriends().removeIf(relation -> relation.getUser2().equals(id1));
     }
 
     @Override
@@ -41,13 +43,14 @@ public class UserServiceImpl implements UserService {
         checkUserExists(id1);
         checkUserExists(id2);
         log.info("Общие друзья пользователя с id {} с пользователем с id {}", id1, id2);
-        Collection<User> mutualFriends = new ArrayList<>();
-        for (Long id : userStorage.get(id1).getFriends()) {
-            if (userStorage.get(id2).getFriends().contains(id)) {
-                mutualFriends.add(userStorage.get(id));
-            }
-        }
-        return mutualFriends;
+        Set<Long> friendsOfSecond = userStorage.get(id2).getFriends().stream()
+                .map(FriendRelation::getUser2)
+                .collect(Collectors.toSet());
+        return userStorage.get(id1).getFriends().stream()
+                .map(FriendRelation::getUser2)
+                .filter(friendsOfSecond::contains)
+                .map(userStorage::get)
+                .toList();
     }
 
     @Override
@@ -116,7 +119,9 @@ public class UserServiceImpl implements UserService {
     @Override
     public Collection<User> usersFriends(Long id) {
         checkUserExists(id);
-        return userStorage.get(id).getFriends().stream().map(id1 -> userStorage.get(id1)).toList();
+        return userStorage.get(id).getFriends().stream()
+                .map(relation -> userStorage.get(relation.getUser2()))
+                .toList();
     }
 
     private void checkUserExists(Long id) {

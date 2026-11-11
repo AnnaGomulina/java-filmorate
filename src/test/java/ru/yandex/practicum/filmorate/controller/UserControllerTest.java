@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import ru.yandex.practicum.filmorate.exception.ConditionsNotMetException;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
+import ru.yandex.practicum.filmorate.model.FriendRelation;
 import ru.yandex.practicum.filmorate.model.User;
 import ru.yandex.practicum.filmorate.service.UserServiceImpl;
 import ru.yandex.practicum.filmorate.storage.InMemoryUserStorage;
@@ -299,5 +300,71 @@ class UserControllerTest {
         assertEquals(2, users.size());
         assertTrue(users.contains(user1));
         assertTrue(users.contains(user2));
+    }
+
+    private User addUser(String login) {
+        User user = new User();
+        user.setEmail(login + "@example.com");
+        user.setLogin(login);
+        user.setBirthday(LocalDate.of(1990, 1, 1));
+        return controller.addUser(user);
+    }
+
+    @Test
+    void addFriend_createsNotApprovedRelationsOnBothSides() {
+        User first = addUser("first");
+        User second = addUser("second");
+
+        controller.addFriend(first.getId(), second.getId());
+
+        assertEquals(1, first.getFriends().size());
+        FriendRelation firstRelation = first.getFriends().iterator().next();
+        assertEquals(first.getId(), firstRelation.getUser1());
+        assertEquals(second.getId(), firstRelation.getUser2());
+        assertEquals(FriendRelation.Status.NOT_APPROVED, firstRelation.getStatus());
+
+        assertEquals(1, second.getFriends().size());
+        FriendRelation secondRelation = second.getFriends().iterator().next();
+        assertEquals(second.getId(), secondRelation.getUser1());
+        assertEquals(first.getId(), secondRelation.getUser2());
+        assertEquals(FriendRelation.Status.NOT_APPROVED, secondRelation.getStatus());
+    }
+
+    @Test
+    void usersFriends_returnsFriendUsers() {
+        User first = addUser("first");
+        User second = addUser("second");
+        controller.addFriend(first.getId(), second.getId());
+
+        Collection<User> friends = controller.usersFriends(first.getId());
+
+        assertEquals(1, friends.size());
+        assertEquals(second, friends.iterator().next());
+    }
+
+    @Test
+    void mutualFriends_returnsCommonFriends() {
+        User first = addUser("first");
+        User second = addUser("second");
+        User third = addUser("third");
+        controller.addFriend(first.getId(), second.getId());
+        controller.addFriend(third.getId(), second.getId());
+
+        Collection<User> mutualFriends = controller.mutualFriends(first.getId(), third.getId());
+
+        assertEquals(1, mutualFriends.size());
+        assertTrue(mutualFriends.contains(second));
+    }
+
+    @Test
+    void removeFriend_removesRelationsOnBothSides() {
+        User first = addUser("first");
+        User second = addUser("second");
+        controller.addFriend(first.getId(), second.getId());
+
+        controller.removeFriend(first.getId(), second.getId());
+
+        assertTrue(first.getFriends().isEmpty());
+        assertTrue(second.getFriends().isEmpty());
     }
 }

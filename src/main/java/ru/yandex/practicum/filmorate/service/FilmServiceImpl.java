@@ -5,7 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.filmorate.exception.ConditionsNotMetException;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
-import ru.yandex.practicum.filmorate.model.Film;
+import ru.yandex.practicum.filmorate.model.film.Film;
 import ru.yandex.practicum.filmorate.storage.FilmStorage;
 import ru.yandex.practicum.filmorate.storage.UserStorage;
 
@@ -105,6 +105,12 @@ public class FilmServiceImpl implements FilmService {
             }
             if (newFilm.getReleaseDate() != null) {
                 oldFilm.setReleaseDate(newFilm.getReleaseDate());
+            }
+            if (newFilm.getGenres() != null) {
+                oldFilm.setGenres(newFilm.getGenres());
+            }
+            if (newFilm.getRating() != null) {
+                oldFilm.setRating(newFilm.getRating());
             }
             log.info("Фильм обновлен успешно");
             return oldFilm;

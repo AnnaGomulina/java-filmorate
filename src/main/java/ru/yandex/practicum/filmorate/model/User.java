@@ -22,5 +22,5 @@ public class User {
     String name;
     LocalDate birthday;
     @Builder.Default
-    Set<Long> friends = new HashSet<>();
+    Set<FriendRelation> friends = new HashSet<>();
 }
