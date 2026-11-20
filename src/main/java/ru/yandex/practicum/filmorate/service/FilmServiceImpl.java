@@ -109,8 +109,8 @@ public class FilmServiceImpl implements FilmService {
             if (newFilm.getGenres() != null) {
                 oldFilm.setGenres(newFilm.getGenres());
             }
-            if (newFilm.getRating() != null) {
-                oldFilm.setRating(newFilm.getRating());
+            if (newFilm.getMpa() != null) {
+                oldFilm.setMpa(newFilm.getMpa());
             }
             log.info("Фильм обновлен успешно");
             return oldFilm;
