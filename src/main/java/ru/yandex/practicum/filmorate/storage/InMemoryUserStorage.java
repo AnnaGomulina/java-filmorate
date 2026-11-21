@@ -5,25 +5,31 @@ import ru.yandex.practicum.filmorate.model.User;
 
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 @Component
 public class InMemoryUserStorage implements UserStorage {
     private final Map<Long, User> users = new HashMap<>();
+    private final Map<Long, Set<Long>> friendships = new HashMap<>();
 
     @Override
-    public void put(User user) {
-        users.put(user.getId(), user);
+    public long put(User user) {
+        long id = users.keySet()
+                .stream()
+                .mapToLong(i -> i)
+                .max()
+                .orElse(0) + 1;
+        user.setId(id);
+        users.put(id, user);
+        return id;
     }
 
     @Override
-    public long getNextId() {
-        long currentMaxId = users.keySet()
-                .stream()
-                .mapToLong(id -> id)
-                .max()
-                .orElse(0);
-        return ++currentMaxId;
+    public User update(User user) {
+        users.put(user.getId(), user);
+        return user;
     }
 
     @Override
@@ -39,5 +45,34 @@ public class InMemoryUserStorage implements UserStorage {
     @Override
     public Collection<User> getAll() {
         return users.values();
+    }
+
+    @Override
+    public void addFriend(Long userId, Long friendId) {
+        friendships.computeIfAbsent(userId, id -> new HashSet<>()).add(friendId);
+    }
+
+    @Override
+    public void removeFriend(Long userId, Long friendId) {
+        Set<Long> friends = friendships.get(userId);
+        if (friends != null) {
+            friends.remove(friendId);
+        }
+    }
+
+    @Override
+    public Collection<User> getFriends(Long userId) {
+        return friendships.getOrDefault(userId, Set.of()).stream()
+                .map(users::get)
+                .toList();
+    }
+
+    @Override
+    public Collection<User> getCommonFriends(Long userId, Long otherId) {
+        Set<Long> otherFriends = friendships.getOrDefault(otherId, Set.of());
+        return friendships.getOrDefault(userId, Set.of()).stream()
+                .filter(otherFriends::contains)
+                .map(users::get)
+                .toList();
     }
 }

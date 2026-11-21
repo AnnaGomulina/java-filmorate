@@ -19,4 +19,6 @@ public interface FilmService {
     Film update(@RequestBody Film newFilm);
 
     Collection<Film> findAll();
+
+    Film findById(Long id);
 }

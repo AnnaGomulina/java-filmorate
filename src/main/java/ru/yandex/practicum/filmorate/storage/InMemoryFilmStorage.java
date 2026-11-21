@@ -12,18 +12,21 @@ public class InMemoryFilmStorage implements FilmStorage {
     private final Map<Long, Film> films = new HashMap<>();
 
     @Override
-    public void put(Film film) {
-        films.put(film.getId(), film);
+    public long put(Film film) {
+        long id = films.keySet()
+                .stream()
+                .mapToLong(i -> i)
+                .max()
+                .orElse(0) + 1;
+        film.setId(id);
+        films.put(id, film);
+        return id;
     }
 
     @Override
-    public long getNextId() {
-        long currentMaxId = films.keySet()
-                .stream()
-                .mapToLong(id -> id)
-                .max()
-                .orElse(0);
-        return ++currentMaxId;
+    public Film update(Film film) {
+        films.put(film.getId(), film);
+        return film;
     }
 
     @Override
@@ -39,5 +42,21 @@ public class InMemoryFilmStorage implements FilmStorage {
     @Override
     public Collection<Film> getAll() {
         return films.values();
+    }
+
+    @Override
+    public void addLike(Long filmId, Long userId) {
+        Film film = films.get(filmId);
+        if (film != null) {
+            film.getLikes().add(userId);
+        }
+    }
+
+    @Override
+    public void removeLike(Long filmId, Long userId) {
+        Film film = films.get(filmId);
+        if (film != null) {
+            film.getLikes().remove(userId);
+        }
     }
 }

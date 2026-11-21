@@ -4,7 +4,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import ru.yandex.practicum.filmorate.exception.ConditionsNotMetException;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
-import ru.yandex.practicum.filmorate.model.FriendRelation;
 import ru.yandex.practicum.filmorate.model.User;
 import ru.yandex.practicum.filmorate.service.UserServiceImpl;
 import ru.yandex.practicum.filmorate.storage.InMemoryUserStorage;
@@ -311,23 +310,17 @@ class UserControllerTest {
     }
 
     @Test
-    void addFriend_createsNotApprovedRelationsOnBothSides() {
+    void addFriend_addsFriendToOneSideOnly() {
         User first = addUser("first");
         User second = addUser("second");
 
         controller.addFriend(first.getId(), second.getId());
 
-        assertEquals(1, first.getFriends().size());
-        FriendRelation firstRelation = first.getFriends().iterator().next();
-        assertEquals(first.getId(), firstRelation.getUser1());
-        assertEquals(second.getId(), firstRelation.getUser2());
-        assertEquals(FriendRelation.Status.NOT_APPROVED, firstRelation.getStatus());
+        Collection<User> firstFriends = controller.usersFriends(first.getId());
+        assertEquals(1, firstFriends.size());
+        assertEquals(second.getId(), firstFriends.iterator().next().getId());
 
-        assertEquals(1, second.getFriends().size());
-        FriendRelation secondRelation = second.getFriends().iterator().next();
-        assertEquals(second.getId(), secondRelation.getUser1());
-        assertEquals(first.getId(), secondRelation.getUser2());
-        assertEquals(FriendRelation.Status.NOT_APPROVED, secondRelation.getStatus());
+        assertTrue(controller.usersFriends(second.getId()).isEmpty());
     }
 
     @Test
@@ -357,14 +350,14 @@ class UserControllerTest {
     }
 
     @Test
-    void removeFriend_removesRelationsOnBothSides() {
+    void removeFriend_removesFriendship() {
         User first = addUser("first");
         User second = addUser("second");
         controller.addFriend(first.getId(), second.getId());
 
         controller.removeFriend(first.getId(), second.getId());
 
-        assertTrue(first.getFriends().isEmpty());
-        assertTrue(second.getFriends().isEmpty());
+        assertTrue(controller.usersFriends(first.getId()).isEmpty());
+        assertTrue(controller.usersFriends(second.getId()).isEmpty());
     }
 }

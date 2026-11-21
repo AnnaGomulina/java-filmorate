@@ -5,13 +5,21 @@ import ru.yandex.practicum.filmorate.model.User;
 import java.util.Collection;
 
 public interface UserStorage {
-    void put(User user);
+    long put(User user);
 
-    long getNextId();
+    User update(User user);
 
     boolean containsKey(Long id);
 
     User get(Long id);
 
     Collection<User> getAll();
+
+    void addFriend(Long userId, Long friendId);
+
+    void removeFriend(Long userId, Long friendId);
+
+    Collection<User> getFriends(Long userId);
+
+    Collection<User> getCommonFriends(Long userId, Long otherId);
 }

@@ -46,4 +46,9 @@ public class FilmController {
     public Collection<Film> findAll() {
         return filmService.findAll();
     }
+
+    @GetMapping("/{id}")
+    public Film getFilm(@PathVariable Long id) {
+        return filmService.findById(id);
+    }
 }
