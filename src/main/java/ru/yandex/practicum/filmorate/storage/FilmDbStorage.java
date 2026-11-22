@@ -27,18 +27,18 @@ public class FilmDbStorage implements FilmStorage {
     public long put(Film film) {
         String query = "INSERT INTO film(name, description, release_date, duration, mpa_id) VALUES(?, ?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
-        jdbcTemplate.update(con -> {
-            PreparedStatement ps = con.prepareStatement(query, Statement.RETURN_GENERATED_KEYS);
-            ps.setString(1, film.getName());
-            ps.setString(2, film.getDescription());
-            ps.setDate(3, Date.valueOf(film.getReleaseDate()));
-            ps.setLong(4, film.getDuration());
+        jdbcTemplate.update(connection -> {
+            PreparedStatement preparedStatement = connection.prepareStatement(query, Statement.RETURN_GENERATED_KEYS);
+            preparedStatement.setString(1, film.getName());
+            preparedStatement.setString(2, film.getDescription());
+            preparedStatement.setDate(3, Date.valueOf(film.getReleaseDate()));
+            preparedStatement.setLong(4, film.getDuration());
             if (film.getMpa() == null) {
-                ps.setNull(5, Types.INTEGER);
+                preparedStatement.setNull(5, Types.INTEGER);
             } else {
-                ps.setLong(5, film.getMpa().getId());
+                preparedStatement.setLong(5, film.getMpa().getId());
             }
-            return ps;
+            return preparedStatement;
         }, keyHolder);
         long id = keyHolder.getKey().longValue();
         saveGenres(id, film.getGenres());

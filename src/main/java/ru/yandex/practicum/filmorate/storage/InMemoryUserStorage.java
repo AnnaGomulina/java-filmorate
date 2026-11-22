@@ -6,6 +6,7 @@ import ru.yandex.practicum.filmorate.model.User;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -62,15 +63,23 @@ public class InMemoryUserStorage implements UserStorage {
 
     @Override
     public Collection<User> getFriends(Long userId) {
-        return friendships.getOrDefault(userId, Set.of()).stream()
+        Set<Long> friendIds = friendships.get(userId);
+        if (friendIds == null) {
+            return List.of();
+        }
+        return friendIds.stream()
                 .map(users::get)
                 .toList();
     }
 
     @Override
     public Collection<User> getCommonFriends(Long userId, Long otherId) {
-        Set<Long> otherFriends = friendships.getOrDefault(otherId, Set.of());
-        return friendships.getOrDefault(userId, Set.of()).stream()
+        Set<Long> friendIds = friendships.get(userId);
+        Set<Long> otherFriends = friendships.get(otherId);
+        if (friendIds == null || otherFriends == null) {
+            return List.of();
+        }
+        return friendIds.stream()
                 .filter(otherFriends::contains)
                 .map(users::get)
                 .toList();
