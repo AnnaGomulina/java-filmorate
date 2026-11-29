@@ -4,9 +4,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import ru.yandex.practicum.filmorate.exception.ConditionsNotMetException;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
-import ru.yandex.practicum.filmorate.model.Film;
+import ru.yandex.practicum.filmorate.model.film.Film;
 import ru.yandex.practicum.filmorate.service.FilmServiceImpl;
 import ru.yandex.practicum.filmorate.storage.InMemoryFilmStorage;
+import ru.yandex.practicum.filmorate.storage.InMemoryGenreStorage;
+import ru.yandex.practicum.filmorate.storage.InMemoryMpaStorage;
 import ru.yandex.practicum.filmorate.storage.InMemoryUserStorage;
 
 import java.time.LocalDate;
@@ -21,7 +23,7 @@ class FilmControllerTest {
     @BeforeEach
     void setUp() {
         filmController = new FilmController(new FilmServiceImpl(new InMemoryFilmStorage(),
-                new InMemoryUserStorage()));
+                new InMemoryUserStorage(), new InMemoryMpaStorage(), new InMemoryGenreStorage()));
     }
 
     private Film createValidFilm() {

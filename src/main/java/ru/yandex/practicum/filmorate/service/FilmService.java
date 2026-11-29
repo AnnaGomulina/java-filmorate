@@ -2,7 +2,7 @@ package ru.yandex.practicum.filmorate.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RequestBody;
-import ru.yandex.practicum.filmorate.model.Film;
+import ru.yandex.practicum.filmorate.model.film.Film;
 
 import java.util.Collection;
 
@@ -19,4 +19,6 @@ public interface FilmService {
     Film update(@RequestBody Film newFilm);
 
     Collection<Film> findAll();
+
+    Film findById(Long id);
 }

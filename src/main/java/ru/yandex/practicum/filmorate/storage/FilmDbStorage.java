@@ -1,0 +1,112 @@
+package ru.yandex.practicum.filmorate.storage;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+import ru.yandex.practicum.filmorate.model.film.Film;
+import ru.yandex.practicum.filmorate.model.film.Genre;
+
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.Statement;
+import java.sql.Types;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+
+@RequiredArgsConstructor
+@Repository
+public class FilmDbStorage implements FilmStorage {
+    private final JdbcTemplate jdbcTemplate;
+
+    @Override
+    @Transactional
+    public long put(Film film) {
+        String query = "INSERT INTO film(name, description, release_date, duration, mpa_id) VALUES(?, ?, ?, ?, ?)";
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+        jdbcTemplate.update(connection -> {
+            PreparedStatement preparedStatement = connection.prepareStatement(query, Statement.RETURN_GENERATED_KEYS);
+            preparedStatement.setString(1, film.getName());
+            preparedStatement.setString(2, film.getDescription());
+            preparedStatement.setDate(3, Date.valueOf(film.getReleaseDate()));
+            preparedStatement.setLong(4, film.getDuration());
+            if (film.getMpa() == null) {
+                preparedStatement.setNull(5, Types.INTEGER);
+            } else {
+                preparedStatement.setLong(5, film.getMpa().getId());
+            }
+            return preparedStatement;
+        }, keyHolder);
+        long id = keyHolder.getKey().longValue();
+        saveGenres(id, film.getGenres());
+        return id;
+    }
+
+    @Override
+    @Transactional
+    public Film update(Film film) {
+        jdbcTemplate.update(
+                "UPDATE film SET name = ?, description = ?, release_date = ?, duration = ?, mpa_id = ? WHERE id = ?",
+                film.getName(), film.getDescription(), film.getReleaseDate(), film.getDuration(),
+                film.getMpa() == null ? null : film.getMpa().getId(), film.getId());
+        jdbcTemplate.update("DELETE FROM film_genre WHERE film_id = ?", film.getId());
+        saveGenres(film.getId(), film.getGenres());
+        return get(film.getId());
+    }
+
+    @Override
+    public boolean containsKey(Long id) {
+        Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM film WHERE id = ?", Integer.class, id);
+        return count != null && count > 0;
+    }
+
+    @Override
+    public Film get(Long id) {
+        String query = "SELECT f.*, m.name AS mpa_name FROM film f "
+                + "LEFT JOIN mpa m ON f.mpa_id = m.id WHERE f.id = ?";
+        Film film = jdbcTemplate.queryForObject(query, new FilmRowMapper(), id);
+        return enrich(film);
+    }
+
+    @Override
+    public Collection<Film> getAll() {
+        String query = "SELECT f.*, m.name AS mpa_name FROM film f LEFT JOIN mpa m ON f.mpa_id = m.id";
+        return jdbcTemplate.query(query, new FilmRowMapper()).stream()
+                .map(this::enrich)
+                .toList();
+    }
+
+    @Override
+    public void addLike(Long filmId, Long userId) {
+        jdbcTemplate.update("MERGE INTO film_like(film_id, user_id) KEY(film_id, user_id) VALUES(?, ?)",
+                filmId, userId);
+    }
+
+    @Override
+    public void removeLike(Long filmId, Long userId) {
+        jdbcTemplate.update("DELETE FROM film_like WHERE film_id = ? AND user_id = ?", filmId, userId);
+    }
+
+    private void saveGenres(Long filmId, Collection<Genre> genres) {
+        if (genres == null) {
+            return;
+        }
+        for (Genre genre : genres) {
+            jdbcTemplate.update("MERGE INTO film_genre(film_id, genre_id) KEY(film_id, genre_id) VALUES(?, ?)",
+                    filmId, genre.getId());
+        }
+    }
+
+    private Film enrich(Film film) {
+        film.setGenres(new LinkedHashSet<>(jdbcTemplate.query(
+                "SELECT g.id, g.name FROM genre g "
+                        + "JOIN film_genre fg ON fg.genre_id = g.id WHERE fg.film_id = ? ORDER BY g.id",
+                (rs, rowNum) -> new Genre(rs.getLong("id"), rs.getString("name")), film.getId())));
+        film.setLikes(new HashSet<>(jdbcTemplate.queryForList(
+                "SELECT user_id FROM film_like WHERE film_id = ?", Long.class, film.getId())));
+        return film;
+    }
+}

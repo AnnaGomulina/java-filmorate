@@ -300,4 +300,64 @@ class UserControllerTest {
         assertTrue(users.contains(user1));
         assertTrue(users.contains(user2));
     }
+
+    private User addUser(String login) {
+        User user = new User();
+        user.setEmail(login + "@example.com");
+        user.setLogin(login);
+        user.setBirthday(LocalDate.of(1990, 1, 1));
+        return controller.addUser(user);
+    }
+
+    @Test
+    void addFriend_addsFriendToOneSideOnly() {
+        User first = addUser("first");
+        User second = addUser("second");
+
+        controller.addFriend(first.getId(), second.getId());
+
+        Collection<User> firstFriends = controller.usersFriends(first.getId());
+        assertEquals(1, firstFriends.size());
+        assertEquals(second.getId(), firstFriends.iterator().next().getId());
+
+        assertTrue(controller.usersFriends(second.getId()).isEmpty());
+    }
+
+    @Test
+    void usersFriends_returnsFriendUsers() {
+        User first = addUser("first");
+        User second = addUser("second");
+        controller.addFriend(first.getId(), second.getId());
+
+        Collection<User> friends = controller.usersFriends(first.getId());
+
+        assertEquals(1, friends.size());
+        assertEquals(second, friends.iterator().next());
+    }
+
+    @Test
+    void mutualFriends_returnsCommonFriends() {
+        User first = addUser("first");
+        User second = addUser("second");
+        User third = addUser("third");
+        controller.addFriend(first.getId(), second.getId());
+        controller.addFriend(third.getId(), second.getId());
+
+        Collection<User> mutualFriends = controller.mutualFriends(first.getId(), third.getId());
+
+        assertEquals(1, mutualFriends.size());
+        assertTrue(mutualFriends.contains(second));
+    }
+
+    @Test
+    void removeFriend_removesFriendship() {
+        User first = addUser("first");
+        User second = addUser("second");
+        controller.addFriend(first.getId(), second.getId());
+
+        controller.removeFriend(first.getId(), second.getId());
+
+        assertTrue(controller.usersFriends(first.getId()).isEmpty());
+        assertTrue(controller.usersFriends(second.getId()).isEmpty());
+    }
 }

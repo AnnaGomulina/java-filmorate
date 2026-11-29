@@ -1,17 +1,21 @@
 package ru.yandex.practicum.filmorate.storage;
 
-import ru.yandex.practicum.filmorate.model.Film;
+import ru.yandex.practicum.filmorate.model.film.Film;
 
 import java.util.Collection;
 
 public interface FilmStorage {
-    void put(Film film);
+    long put(Film film);
 
-    long getNextId();
+    Film update(Film film);
 
     boolean containsKey(Long id);
 
     Film get(Long id);
 
     Collection<Film> getAll();
+
+    void addLike(Long filmId, Long userId);
+
+    void removeLike(Long filmId, Long userId);
 }

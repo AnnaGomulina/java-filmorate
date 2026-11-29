@@ -1,4 +1,4 @@
-package ru.yandex.practicum.filmorate.model;
+package ru.yandex.practicum.filmorate.model.film;
 
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
@@ -16,4 +16,6 @@ public class Film {
     LocalDate releaseDate;
     Long duration;
     Set<Long> likes = new HashSet<>();
+    Set<Genre> genres = new HashSet<>();
+    Mpa mpa;
 }

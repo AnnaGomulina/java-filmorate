@@ -2,6 +2,7 @@ package ru.yandex.practicum.filmorate.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.filmorate.exception.ConditionsNotMetException;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
@@ -9,13 +10,13 @@ import ru.yandex.practicum.filmorate.model.User;
 import ru.yandex.practicum.filmorate.storage.UserStorage;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.Collection;
 
 @Slf4j
 @RequiredArgsConstructor
 @Service
 public class UserServiceImpl implements UserService {
+    @Qualifier("userDbStorage")
     private final UserStorage userStorage;
 
     @Override
@@ -23,8 +24,7 @@ public class UserServiceImpl implements UserService {
         checkUserExists(id1);
         checkUserExists(id2);
         log.info("Пользователь с id {} добавил друга с id {}", id1, id2);
-        userStorage.get(id1).getFriends().add(id2);
-        userStorage.get(id2).getFriends().add(id1);
+        userStorage.addFriend(id1, id2);
     }
 
     @Override
@@ -32,8 +32,7 @@ public class UserServiceImpl implements UserService {
         checkUserExists(id1);
         checkUserExists(id2);
         log.info("Пользователь с id {} удалил друга с id {}", id1, id2);
-        userStorage.get(id1).getFriends().remove(id2);
-        userStorage.get(id2).getFriends().remove(id1);
+        userStorage.removeFriend(id1, id2);
     }
 
     @Override
@@ -41,13 +40,7 @@ public class UserServiceImpl implements UserService {
         checkUserExists(id1);
         checkUserExists(id2);
         log.info("Общие друзья пользователя с id {} с пользователем с id {}", id1, id2);
-        Collection<User> mutualFriends = new ArrayList<>();
-        for (Long id : userStorage.get(id1).getFriends()) {
-            if (userStorage.get(id2).getFriends().contains(id)) {
-                mutualFriends.add(userStorage.get(id));
-            }
-        }
-        return mutualFriends;
+        return userStorage.getCommonFriends(id1, id2);
     }
 
     @Override
@@ -67,9 +60,8 @@ public class UserServiceImpl implements UserService {
         if (user.getBirthday().isAfter(LocalDate.now())) {
             throw new ConditionsNotMetException("Дата рождения не может быть в будущем");
         }
-        user.setId(userStorage.getNextId());
-        userStorage.put(user);
-        return user;
+        user.setId(userStorage.put(user));
+        return userStorage.get(user.getId());
     }
 
     @Override
@@ -89,21 +81,8 @@ public class UserServiceImpl implements UserService {
             throw new ConditionsNotMetException("Дата рождения не может быть в будущем");
         }
         if (userStorage.containsKey(newUser.getId())) {
-            User oldUser = userStorage.get(newUser.getId());
-            if (newUser.getEmail() != null) {
-                oldUser.setEmail(newUser.getEmail());
-            }
-            if (newUser.getName() != null) {
-                oldUser.setName(newUser.getName());
-            }
-            if (newUser.getBirthday() != null) {
-                oldUser.setBirthday(newUser.getBirthday());
-            }
-            if (newUser.getLogin() != null) {
-                oldUser.setLogin(newUser.getLogin());
-            }
-
-            return oldUser;
+            userStorage.update(newUser);
+            return userStorage.get(newUser.getId());
         }
         throw new NotFoundException(String.format("Пользователь с id = %d не найден", newUser.getId()));
     }
@@ -116,7 +95,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public Collection<User> usersFriends(Long id) {
         checkUserExists(id);
-        return userStorage.get(id).getFriends().stream().map(id1 -> userStorage.get(id1)).toList();
+        return userStorage.getFriends(id);
     }
 
     private void checkUserExists(Long id) {
