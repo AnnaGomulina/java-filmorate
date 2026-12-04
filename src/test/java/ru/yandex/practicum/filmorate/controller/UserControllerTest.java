@@ -1,3 +1,4 @@
+
 package ru.yandex.practicum.filmorate.controller;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -5,10 +6,10 @@ import org.junit.jupiter.api.Test;
 import ru.yandex.practicum.filmorate.exception.ConditionsNotMetException;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.model.User;
-import ru.yandex.practicum.filmorate.service.UserServiceImpl;
-import ru.yandex.practicum.filmorate.storage.InMemoryUserStorage;
-import ru.yandex.practicum.filmorate.storage.InMemoryFilmStorage;
 import ru.yandex.practicum.filmorate.model.film.Film;
+import ru.yandex.practicum.filmorate.service.UserServiceImpl;
+import ru.yandex.practicum.filmorate.storage.InMemoryFilmStorage;
+import ru.yandex.practicum.filmorate.storage.InMemoryUserStorage;
 
 import java.time.LocalDate;
 import java.util.Collection;
@@ -83,7 +84,10 @@ class UserControllerTest {
         user.setLogin("validLogin");
         user.setBirthday(LocalDate.of(1990, 1, 1));
 
-        ConditionsNotMetException ex = assertThrows(ConditionsNotMetException.class, () -> controller.addUser(user));
+        ConditionsNotMetException ex = assertThrows(
+                ConditionsNotMetException.class,
+                () -> controller.addUser(user)
+        );
         assertTrue(ex.getMessage().contains("Электронная почта"));
     }
 
@@ -94,7 +98,10 @@ class UserControllerTest {
         user.setLogin("validLogin");
         user.setBirthday(LocalDate.of(1990, 1, 1));
 
-        ConditionsNotMetException ex = assertThrows(ConditionsNotMetException.class, () -> controller.addUser(user));
+        ConditionsNotMetException ex = assertThrows(
+                ConditionsNotMetException.class,
+                () -> controller.addUser(user)
+        );
         assertTrue(ex.getMessage().contains("Электронная почта"));
     }
 
@@ -105,7 +112,10 @@ class UserControllerTest {
         user.setLogin("validLogin");
         user.setBirthday(LocalDate.of(1990, 1, 1));
 
-        ConditionsNotMetException ex = assertThrows(ConditionsNotMetException.class, () -> controller.addUser(user));
+        ConditionsNotMetException ex = assertThrows(
+                ConditionsNotMetException.class,
+                () -> controller.addUser(user)
+        );
         assertTrue(ex.getMessage().contains("Электронная почта"));
     }
 
@@ -116,7 +126,10 @@ class UserControllerTest {
         user.setLogin(null);
         user.setBirthday(LocalDate.of(1990, 1, 1));
 
-        ConditionsNotMetException ex = assertThrows(ConditionsNotMetException.class, () -> controller.addUser(user));
+        ConditionsNotMetException ex = assertThrows(
+                ConditionsNotMetException.class,
+                () -> controller.addUser(user)
+        );
         assertTrue(ex.getMessage().contains("Логин"));
     }
 
@@ -127,7 +140,10 @@ class UserControllerTest {
         user.setLogin("   ");
         user.setBirthday(LocalDate.of(1990, 1, 1));
 
-        ConditionsNotMetException ex = assertThrows(ConditionsNotMetException.class, () -> controller.addUser(user));
+        ConditionsNotMetException ex = assertThrows(
+                ConditionsNotMetException.class,
+                () -> controller.addUser(user)
+        );
         assertTrue(ex.getMessage().contains("Логин"));
     }
 
@@ -138,7 +154,10 @@ class UserControllerTest {
         user.setLogin("invalid login");
         user.setBirthday(LocalDate.of(1990, 1, 1));
 
-        ConditionsNotMetException ex = assertThrows(ConditionsNotMetException.class, () -> controller.addUser(user));
+        ConditionsNotMetException ex = assertThrows(
+                ConditionsNotMetException.class,
+                () -> controller.addUser(user)
+        );
         assertTrue(ex.getMessage().contains("Логин"));
     }
 
@@ -149,7 +168,10 @@ class UserControllerTest {
         user.setLogin("validLogin");
         user.setBirthday(LocalDate.now().plusDays(1));
 
-        ConditionsNotMetException ex = assertThrows(ConditionsNotMetException.class, () -> controller.addUser(user));
+        ConditionsNotMetException ex = assertThrows(
+                ConditionsNotMetException.class,
+                () -> controller.addUser(user)
+        );
         assertTrue(ex.getMessage().contains("Дата рождения"));
     }
 
@@ -233,7 +255,10 @@ class UserControllerTest {
         updated.setLogin("updatedLogin");
         updated.setBirthday(LocalDate.of(1995, 5, 5));
 
-        ConditionsNotMetException ex = assertThrows(ConditionsNotMetException.class, () -> controller.update(updated));
+        ConditionsNotMetException ex = assertThrows(
+                ConditionsNotMetException.class,
+                () -> controller.update(updated)
+        );
         assertTrue(ex.getMessage().contains("Электронная почта"));
     }
 
@@ -251,7 +276,10 @@ class UserControllerTest {
         updated.setLogin("invalid login");
         updated.setBirthday(LocalDate.of(1995, 5, 5));
 
-        ConditionsNotMetException ex = assertThrows(ConditionsNotMetException.class, () -> controller.update(updated));
+        ConditionsNotMetException ex = assertThrows(
+                ConditionsNotMetException.class,
+                () -> controller.update(updated)
+        );
         assertTrue(ex.getMessage().contains("Логин"));
     }
 
@@ -269,7 +297,10 @@ class UserControllerTest {
         updated.setLogin("updatedLogin");
         updated.setBirthday(LocalDate.now().plusDays(1));
 
-        ConditionsNotMetException ex = assertThrows(ConditionsNotMetException.class, () -> controller.update(updated));
+        ConditionsNotMetException ex = assertThrows(
+                ConditionsNotMetException.class,
+                () -> controller.update(updated)
+        );
         assertTrue(ex.getMessage().contains("Дата рождения"));
     }
 
@@ -281,7 +312,10 @@ class UserControllerTest {
         updated.setLogin("updatedLogin");
         updated.setBirthday(LocalDate.of(1995, 5, 5));
 
-        NotFoundException ex = assertThrows(NotFoundException.class, () -> controller.update(updated));
+        NotFoundException ex = assertThrows(
+                NotFoundException.class,
+                () -> controller.update(updated)
+        );
         assertTrue(ex.getMessage().contains("Пользователь с id = 999 не найден"));
     }
 
@@ -370,12 +404,14 @@ class UserControllerTest {
         assertTrue(controller.usersFriends(first.getId()).isEmpty());
         assertTrue(controller.usersFriends(second.getId()).isEmpty());
     }
+
     private Film addFilm(String name) {
         Film film = new Film();
         film.setName(name);
         filmStorage.put(film);
         return film;
     }
+
     @Test
     void recommendations_returnsFilmsLikedBySimilarUser() {
         User target = addUser("target");
@@ -391,8 +427,7 @@ class UserControllerTest {
         filmStorage.addLike(targetFilm.getId(), target.getId());
         filmStorage.addLike(recommendedFilm.getId(), similar.getId());
 
-        Collection<Film> recommendations =
-                controller.getRecommendations(target.getId());
+        Collection<Film> recommendations = controller.getRecommendations(target.getId());
 
         assertEquals(1, recommendations.size());
         assertEquals(recommendedFilm, recommendations.iterator().next());
@@ -406,8 +441,7 @@ class UserControllerTest {
         Film film = addFilm("Фильм");
         filmStorage.addLike(film.getId(), another.getId());
 
-        Collection<Film> recommendations =
-                controller.getRecommendations(target.getId());
+        Collection<Film> recommendations = controller.getRecommendations(target.getId());
 
         assertTrue(recommendations.isEmpty());
     }
@@ -423,8 +457,7 @@ class UserControllerTest {
         filmStorage.addLike(firstFilm.getId(), target.getId());
         filmStorage.addLike(secondFilm.getId(), another.getId());
 
-        Collection<Film> recommendations =
-                controller.getRecommendations(target.getId());
+        Collection<Film> recommendations = controller.getRecommendations(target.getId());
 
         assertTrue(recommendations.isEmpty());
     }
