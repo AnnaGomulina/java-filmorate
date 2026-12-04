@@ -3,6 +3,7 @@ package ru.yandex.practicum.filmorate.service;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RequestBody;
 import ru.yandex.practicum.filmorate.model.User;
+import ru.yandex.practicum.filmorate.model.Event;
 
 import java.util.Collection;
 
@@ -21,4 +22,6 @@ public interface UserService {
     Collection<User> findAll();
 
     Collection<User> usersFriends(Long id);
+
+    Collection<Event> getFeed(Long id);
 }
