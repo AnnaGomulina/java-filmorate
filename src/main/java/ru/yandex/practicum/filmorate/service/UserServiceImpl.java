@@ -25,6 +25,7 @@ public class UserServiceImpl implements UserService {
     @Qualifier("userDbStorage")
     private final UserStorage userStorage;
 
+    @Qualifier("filmDbStorage")
     private final FilmStorage filmStorage;
 
     @Override
