@@ -1,3 +1,4 @@
+
 package ru.yandex.practicum.filmorate.service;
 
 import lombok.RequiredArgsConstructor;
@@ -7,10 +8,15 @@ import org.springframework.stereotype.Service;
 import ru.yandex.practicum.filmorate.exception.ConditionsNotMetException;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.model.User;
+import ru.yandex.practicum.filmorate.model.film.Film;
+import ru.yandex.practicum.filmorate.storage.FilmStorage;
 import ru.yandex.practicum.filmorate.storage.UserStorage;
 
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.Set;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -18,6 +24,8 @@ import java.util.Collection;
 public class UserServiceImpl implements UserService {
     @Qualifier("userDbStorage")
     private final UserStorage userStorage;
+
+    private final FilmStorage filmStorage;
 
     @Override
     public void addFriend(Long id1, Long id2) {
@@ -96,6 +104,60 @@ public class UserServiceImpl implements UserService {
     public Collection<User> usersFriends(Long id) {
         checkUserExists(id);
         return userStorage.getFriends(id);
+    }
+
+    @Override
+    public Collection<Film> getRecommendations(Long userId) {
+        checkUserExists(userId);
+
+        Set<Long> userLikes = getLikedFilmIds(userId);
+
+        if (userLikes.isEmpty()) {
+            return Set.of();
+        }
+
+        Long similarUserId = userStorage.getAll().stream()
+                .map(User::getId)
+                .filter(id -> !id.equals(userId))
+                .map(id -> new UserSimilarity(id, getLikedFilmIds(id)))
+                .filter(similarity -> !similarity.likes().isEmpty())
+                .max(Comparator.comparingInt(similarity ->
+                        getCommonLikesCount(userLikes, similarity.likes())))
+                .filter(similarity -> getCommonLikesCount(userLikes, similarity.likes()) > 0)
+                .map(UserSimilarity::userId)
+                .orElse(null);
+
+        if (similarUserId == null) {
+            return Set.of();
+        }
+
+        Set<Long> similarUserLikes = getLikedFilmIds(similarUserId);
+
+        return filmStorage.getAll().stream()
+                .filter(film -> similarUserLikes.contains(film.getId()))
+                .filter(film -> !userLikes.contains(film.getId()))
+                .toList();
+    }
+
+    private Set<Long> getLikedFilmIds(Long userId) {
+        Set<Long> likedFilmIds = new HashSet<>();
+
+        for (Film film : filmStorage.getAll()) {
+            if (film.getLikes().contains(userId)) {
+                likedFilmIds.add(film.getId());
+            }
+        }
+
+        return likedFilmIds;
+    }
+
+    private int getCommonLikesCount(Set<Long> firstLikes, Set<Long> secondLikes) {
+        Set<Long> commonLikes = new HashSet<>(firstLikes);
+        commonLikes.retainAll(secondLikes);
+        return commonLikes.size();
+    }
+
+    private record UserSimilarity(Long userId, Set<Long> likes) {
     }
 
     private void checkUserExists(Long id) {
