@@ -41,12 +41,26 @@ friendship
 ----
 from_user_id PK integer FK >- users.id
 to_user_id PK integer FK >- users.id
-status varchar(20)
 
 film_like
 ----
 film_id PK integer FK >- Film.id
 user_id PK integer FK >- users.id
+
+reviews
+------
+review_id PK integer
+content varchar(2000)
+is_positive boolean
+user_id integer FK >- users.id
+film_id integer FK >- Film.id
+useful integer
+
+review_like
+----
+review_id PK integer FK >- reviews.review_id
+user_id PK integer FK >- users.id
+is_positive boolean
 
 ## Примеры запросов
 
@@ -85,7 +99,7 @@ ORDER BY likes_count DESC
 LIMIT 5;
 ```
 
-Общие друзья пользователя с id = 1 и пользователя с id = 2 — те, с кем у обоих есть подтверждённая дружба:
+Общие друзья пользователя с id = 1 и пользователя с id = 2:
 
 ```sql
 SELECT u.id, u.name
@@ -93,7 +107,5 @@ FROM users AS u
 JOIN friendship AS fr1 ON u.id = fr1.to_user_id
 JOIN friendship AS fr2 ON u.id = fr2.to_user_id
 WHERE fr1.from_user_id = 1
-  AND fr2.from_user_id = 2
-  AND fr1.status = 'confirmed'
-  AND fr2.status = 'confirmed';
+  AND fr2.from_user_id = 2;
 ```
