@@ -252,4 +252,13 @@ class FilmControllerTest {
         Collection<Film> all = filmController.findAll();
         assertEquals(2, all.size());
     }
+
+    @Test
+    void popularFilms_negativeCount() {
+        ConditionsNotMetException ex = assertThrows(
+                ConditionsNotMetException.class,
+                () -> filmController.popularFilms(-1L, null, null)
+        );
+        assertEquals("Количество фильмов не может быть отрицательным", ex.getMessage());
+    }
 }

@@ -12,6 +12,7 @@ import ru.yandex.practicum.filmorate.model.film.Genre;
 import ru.yandex.practicum.filmorate.model.film.Mpa;
 
 import java.time.LocalDate;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -41,6 +42,23 @@ class FilmDbStorageTest {
         user.setName("Имя " + login);
         user.setBirthday(LocalDate.of(1990, 1, 1));
         return user;
+    }
+
+    private Film filmOf(String name, int year, Long... genreIds) {
+        Film film = newFilm(name);
+        film.setReleaseDate(LocalDate.of(year, 1, 1));
+        Set<Genre> genres = new LinkedHashSet<>();
+        for (Long genreId : genreIds) {
+            genres.add(new Genre(genreId, null));
+        }
+        film.setGenres(genres);
+        return film;
+    }
+
+    private void like(long filmId, int count) {
+        for (int i = 0; i < count; i++) {
+            filmStorage.addLike(filmId, userStorage.put(newUser("fan" + filmId + "_" + i)));
+        }
     }
 
     @Test
@@ -140,5 +158,106 @@ class FilmDbStorageTest {
 
         filmStorage.removeLike(filmId, userId);
         assertThat(filmStorage.get(filmId).getLikes()).isEmpty();
+    }
+
+    @Test
+    void getPopular_byGenre() {
+        long comedy = filmStorage.put(filmOf("Комедия", 2000, 1L));
+        filmStorage.put(filmOf("Драма", 2000, 2L));
+
+        assertThat(filmStorage.getPopular(1L, null, 10L))
+                .extracting(Film::getId)
+                .containsExactly(comedy);
+    }
+
+    @Test
+    void getPopular_byYear() {
+        long filmOf1999 = filmStorage.put(filmOf("Фильм 1999 года", 1999));
+        filmStorage.put(filmOf("Фильм 2000 года", 2000));
+
+        assertThat(filmStorage.getPopular(null, 1999, 10L))
+                .extracting(Film::getId)
+                .containsExactly(filmOf1999);
+    }
+
+    @Test
+    void getPopular_byGenreAndYear() {
+        long match = filmStorage.put(filmOf("Комедия 1999 года", 1999, 1L));
+        filmStorage.put(filmOf("Комедия 2000 года", 2000, 1L));
+        filmStorage.put(filmOf("Драма 1999 года", 1999, 2L));
+
+        assertThat(filmStorage.getPopular(1L, 1999, 10L))
+                .extracting(Film::getId)
+                .containsExactly(match);
+    }
+
+    @Test
+    void getPopular_withoutFilters() {
+        long first = filmStorage.put(filmOf("Первый", 1999, 1L));
+        long second = filmStorage.put(filmOf("Второй", 2000, 2L));
+
+        assertThat(filmStorage.getPopular(null, null, 10L))
+                .extracting(Film::getId)
+                .containsExactlyInAnyOrder(first, second);
+    }
+
+    @Test
+    void getPopular_unknownGenre() {
+        filmStorage.put(filmOf("Комедия", 2000, 1L));
+
+        assertThat(filmStorage.getPopular(999L, null, 10L)).isEmpty();
+    }
+
+    @Test
+    void getPopular_yearWithoutFilms() {
+        filmStorage.put(filmOf("Фильм 2000 года", 2000));
+
+        assertThat(filmStorage.getPopular(null, 1999, 10L)).isEmpty();
+    }
+
+    @Test
+    void getPopular_sortedByLikes() {
+        long twoLikes = filmStorage.put(newFilm("Два лайка"));
+        long noLikes = filmStorage.put(newFilm("Без лайков"));
+        long oneLike = filmStorage.put(newFilm("Один лайк"));
+        like(twoLikes, 2);
+        like(oneLike, 1);
+
+        assertThat(filmStorage.getPopular(null, null, 10L))
+                .extracting(Film::getId)
+                .containsExactly(twoLikes, oneLike, noLikes);
+    }
+
+    @Test
+    void getPopular_limit() {
+        long threeLikes = filmStorage.put(newFilm("Три лайка"));
+        long twoLikes = filmStorage.put(newFilm("Два лайка"));
+        long oneLike = filmStorage.put(newFilm("Один лайк"));
+        like(threeLikes, 3);
+        like(twoLikes, 2);
+        like(oneLike, 1);
+
+        assertThat(filmStorage.getPopular(null, null, 2L))
+                .extracting(Film::getId)
+                .containsExactly(threeLikes, twoLikes);
+    }
+
+    @Test
+    void getPopular_fillsGenres() {
+        filmStorage.put(filmOf("С жанрами", 2000, 1L, 2L));
+
+        assertThat(filmStorage.getPopular(null, null, 10L).iterator().next().getGenres())
+                .extracting(Genre::getId)
+                .containsExactly(1L, 2L);
+    }
+
+    @Test
+    void getPopular_fillsLikes() {
+        long filmId = filmStorage.put(newFilm("С лайком"));
+        long userId = userStorage.put(newUser("fan"));
+        filmStorage.addLike(filmId, userId);
+
+        assertThat(filmStorage.getPopular(null, null, 10L).iterator().next().getLikes())
+                .containsExactly(userId);
     }
 }
