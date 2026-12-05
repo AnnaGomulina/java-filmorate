@@ -10,6 +10,9 @@ import ru.yandex.practicum.filmorate.storage.InMemoryFilmStorage;
 import ru.yandex.practicum.filmorate.storage.InMemoryGenreStorage;
 import ru.yandex.practicum.filmorate.storage.InMemoryMpaStorage;
 import ru.yandex.practicum.filmorate.storage.InMemoryUserStorage;
+import ru.yandex.practicum.filmorate.storage.EventStorage;
+
+import static org.mockito.Mockito.mock;
 
 import java.time.LocalDate;
 import java.util.Collection;
@@ -22,8 +25,13 @@ class FilmControllerTest {
 
     @BeforeEach
     void setUp() {
-        filmController = new FilmController(new FilmServiceImpl(new InMemoryFilmStorage(),
-                new InMemoryUserStorage(), new InMemoryMpaStorage(), new InMemoryGenreStorage()));
+        filmController = new FilmController(new FilmServiceImpl(
+                new InMemoryFilmStorage(),
+                new InMemoryUserStorage(),
+                new InMemoryMpaStorage(),
+                new InMemoryGenreStorage(),
+                mock(EventStorage.class)
+        ));
     }
 
     private Film createValidFilm() {

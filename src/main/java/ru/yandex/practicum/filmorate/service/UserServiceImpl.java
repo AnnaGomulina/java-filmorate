@@ -6,7 +6,11 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.filmorate.exception.ConditionsNotMetException;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
+import ru.yandex.practicum.filmorate.model.Event;
+import ru.yandex.practicum.filmorate.model.EventType;
+import ru.yandex.practicum.filmorate.model.Operation;
 import ru.yandex.practicum.filmorate.model.User;
+import ru.yandex.practicum.filmorate.storage.EventStorage;
 import ru.yandex.practicum.filmorate.storage.UserStorage;
 
 import java.time.LocalDate;
@@ -18,21 +22,59 @@ import java.util.Collection;
 public class UserServiceImpl implements UserService {
     @Qualifier("userDbStorage")
     private final UserStorage userStorage;
+    @Qualifier("eventDbStorage")
+    private final EventStorage eventStorage;
 
     @Override
     public void addFriend(Long id1, Long id2) {
         checkUserExists(id1);
         checkUserExists(id2);
+
+        boolean alreadyFriend = userStorage.getFriends(id1).stream()
+                .anyMatch(friend -> friend.getId().equals(id2));
+
+        if (!alreadyFriend) {
+            userStorage.addFriend(id1, id2);
+
+            Event event = new Event(
+                    null,
+                    System.currentTimeMillis(),
+                    id1,
+                    EventType.FRIEND,
+                    Operation.ADD,
+                    id2
+            );
+
+            eventStorage.addEvent(event);
+        }
+
         log.info("Пользователь с id {} добавил друга с id {}", id1, id2);
-        userStorage.addFriend(id1, id2);
     }
 
     @Override
     public void removeFriend(Long id1, Long id2) {
         checkUserExists(id1);
         checkUserExists(id2);
+
+        boolean isFriend = userStorage.getFriends(id1).stream()
+                .anyMatch(friend -> friend.getId().equals(id2));
+
+        if (isFriend) {
+            userStorage.removeFriend(id1, id2);
+
+            Event event = new Event(
+                    null,
+                    System.currentTimeMillis(),
+                    id1,
+                    EventType.FRIEND,
+                    Operation.REMOVE,
+                    id2
+            );
+
+            eventStorage.addEvent(event);
+        }
+
         log.info("Пользователь с id {} удалил друга с id {}", id1, id2);
-        userStorage.removeFriend(id1, id2);
     }
 
     @Override
@@ -96,6 +138,12 @@ public class UserServiceImpl implements UserService {
     public Collection<User> usersFriends(Long id) {
         checkUserExists(id);
         return userStorage.getFriends(id);
+    }
+
+    @Override
+    public Collection<Event> getFeed(Long id) {
+        checkUserExists(id);
+        return eventStorage.getFeed(id);
     }
 
     private void checkUserExists(Long id) {

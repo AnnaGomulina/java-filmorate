@@ -13,6 +13,10 @@ import ru.yandex.practicum.filmorate.storage.FilmStorage;
 import ru.yandex.practicum.filmorate.storage.GenreStorage;
 import ru.yandex.practicum.filmorate.storage.MpaStorage;
 import ru.yandex.practicum.filmorate.storage.UserStorage;
+import ru.yandex.practicum.filmorate.model.Event;
+import ru.yandex.practicum.filmorate.model.EventType;
+import ru.yandex.practicum.filmorate.model.Operation;
+import ru.yandex.practicum.filmorate.storage.EventStorage;
 
 import java.time.LocalDate;
 import java.util.Collection;
@@ -31,21 +35,57 @@ public class FilmServiceImpl implements FilmService {
     private final MpaStorage mpaStorage;
     @Qualifier("genreDbStorage")
     private final GenreStorage genreStorage;
+    @Qualifier("eventDbStorage")
+    private final EventStorage eventStorage;
 
     @Override
     public void addLike(Long filmId, Long userId) {
         checkFilmExists(filmId);
         checkUserExists(userId);
+
+        Film film = filmStorage.get(filmId);
+
+        if (!film.getLikes().contains(userId)) {
+            filmStorage.addLike(filmId, userId);
+
+            Event event = new Event(
+                    null,
+                    System.currentTimeMillis(),
+                    userId,
+                    EventType.LIKE,
+                    Operation.ADD,
+                    filmId
+            );
+
+            eventStorage.addEvent(event);
+        }
+
         log.info("Пользователь с id {} лайкнул фильм с id {}", userId, filmId);
-        filmStorage.addLike(filmId, userId);
     }
 
     @Override
     public void removeLike(Long filmId, Long userId) {
         checkFilmExists(filmId);
         checkUserExists(userId);
+
+        Film film = filmStorage.get(filmId);
+
+        if (film.getLikes().contains(userId)) {
+            filmStorage.removeLike(filmId, userId);
+
+            Event event = new Event(
+                    null,
+                    System.currentTimeMillis(),
+                    userId,
+                    EventType.LIKE,
+                    Operation.REMOVE,
+                    filmId
+            );
+
+            eventStorage.addEvent(event);
+        }
+
         log.info("Пользователь с id {} удалил лайк у фильма с id {}", userId, filmId);
-        filmStorage.removeLike(filmId, userId);
     }
 
     @Override

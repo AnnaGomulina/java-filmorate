@@ -7,6 +7,9 @@ import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.model.User;
 import ru.yandex.practicum.filmorate.service.UserServiceImpl;
 import ru.yandex.practicum.filmorate.storage.InMemoryUserStorage;
+import ru.yandex.practicum.filmorate.storage.EventStorage;
+
+import static org.mockito.Mockito.mock;
 
 import java.time.LocalDate;
 import java.util.Collection;
@@ -19,7 +22,10 @@ class UserControllerTest {
 
     @BeforeEach
     void setUp() {
-        controller = new UserController(new UserServiceImpl(new InMemoryUserStorage()));
+        controller = new UserController(new UserServiceImpl(
+                new InMemoryUserStorage(),
+                mock(EventStorage.class)
+        ));
     }
 
     @Test
