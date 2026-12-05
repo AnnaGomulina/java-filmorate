@@ -32,11 +32,9 @@ public class EventDbStorage implements EventStorage {
 
     @Override
     public Collection<Event> getFeed(Long userId) {
-        String query = "SELECT e.* FROM event e "
-                + "WHERE e.user_id IN ("
-                + "SELECT f.to_user_id FROM friendship f WHERE f.from_user_id = ?"
-                + ") "
-                + "ORDER BY e.timestamp DESC, e.event_id DESC";
+        String query = "SELECT * FROM event "
+                + "WHERE user_id = ? "
+                + "ORDER BY timestamp DESC, event_id DESC";
 
         return jdbcTemplate.query(query, (rs, rowNum) -> new Event(
                 rs.getLong("event_id"),
