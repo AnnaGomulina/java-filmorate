@@ -1,4 +1,3 @@
-
 package ru.yandex.practicum.filmorate.service;
 
 import lombok.RequiredArgsConstructor;
@@ -111,7 +110,9 @@ public class UserServiceImpl implements UserService {
     public Collection<Film> getRecommendations(Long userId) {
         checkUserExists(userId);
 
-        Set<Long> userLikes = getLikedFilmIds(userId);
+        Collection<Film> allFilms = filmStorage.getAll();
+
+        Set<Long> userLikes = getLikedFilmIds(userId, allFilms);
 
         if (userLikes.isEmpty()) {
             return Set.of();
@@ -120,7 +121,7 @@ public class UserServiceImpl implements UserService {
         Long similarUserId = userStorage.getAll().stream()
                 .map(User::getId)
                 .filter(id -> !id.equals(userId))
-                .map(id -> new UserSimilarity(id, getLikedFilmIds(id)))
+                .map(id -> new UserSimilarity(id, getLikedFilmIds(id, allFilms)))
                 .filter(similarity -> !similarity.likes().isEmpty())
                 .max(Comparator.comparingInt(similarity ->
                         getCommonLikesCount(userLikes, similarity.likes())))
@@ -132,18 +133,18 @@ public class UserServiceImpl implements UserService {
             return Set.of();
         }
 
-        Set<Long> similarUserLikes = getLikedFilmIds(similarUserId);
+        Set<Long> similarUserLikes = getLikedFilmIds(similarUserId, allFilms);
 
-        return filmStorage.getAll().stream()
+        return allFilms.stream()
                 .filter(film -> similarUserLikes.contains(film.getId()))
                 .filter(film -> !userLikes.contains(film.getId()))
                 .toList();
     }
 
-    private Set<Long> getLikedFilmIds(Long userId) {
+    private Set<Long> getLikedFilmIds(Long userId, Collection<Film> films) {
         Set<Long> likedFilmIds = new HashSet<>();
 
-        for (Film film : filmStorage.getAll()) {
+        for (Film film : films) {
             if (film.getLikes().contains(userId)) {
                 likedFilmIds.add(film.getId());
             }
