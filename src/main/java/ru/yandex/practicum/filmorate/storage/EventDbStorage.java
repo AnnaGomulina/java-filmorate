@@ -34,7 +34,7 @@ public class EventDbStorage implements EventStorage {
     public Collection<Event> getFeed(Long userId) {
         String query = "SELECT * FROM event "
                 + "WHERE user_id = ? "
-                + "ORDER BY timestamp DESC, event_id DESC";
+                + "ORDER BY timestamp ASC, event_id ASC";
 
         return jdbcTemplate.query(query, (rs, rowNum) -> new Event(
                 rs.getLong("event_id"),
