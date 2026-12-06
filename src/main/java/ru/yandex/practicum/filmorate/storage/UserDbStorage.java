@@ -5,6 +5,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 import ru.yandex.practicum.filmorate.model.User;
 
 import java.sql.Date;
@@ -82,5 +83,13 @@ public class UserDbStorage implements UserStorage {
                         + "INTERSECT "
                         + "SELECT to_user_id FROM friendship WHERE from_user_id = ?)",
                 new UserRowMapper(), userId, otherId);
+    }
+
+    @Override
+    @Transactional
+    public void delete(Long id) {
+        jdbcTemplate.update("DELETE FROM friendship WHERE from_user_id = ? OR to_user_id = ?", id, id);
+        jdbcTemplate.update("DELETE FROM film_like WHERE user_id = ?", id);
+        jdbcTemplate.update("DELETE FROM users WHERE id = ?", id);
     }
 }

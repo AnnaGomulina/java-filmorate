@@ -51,4 +51,9 @@ public class FilmController {
     public Film getFilm(@PathVariable Long id) {
         return filmService.findById(id);
     }
+
+    @DeleteMapping("/{filmId}")
+    public void deleteFilm(@PathVariable Long filmId) {
+        filmService.deleteFilm(filmId);
+    }
 }

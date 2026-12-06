@@ -90,6 +90,14 @@ public class FilmDbStorage implements FilmStorage {
         jdbcTemplate.update("DELETE FROM film_like WHERE film_id = ? AND user_id = ?", filmId, userId);
     }
 
+    @Override
+    @Transactional
+    public void delete(Long id) {
+        jdbcTemplate.update("DELETE FROM film_genre WHERE film_id = ?", id);
+        jdbcTemplate.update("DELETE FROM film_like WHERE film_id = ?", id);
+        jdbcTemplate.update("DELETE FROM film WHERE id = ?", id);
+    }
+
     private void saveGenres(Long filmId, Collection<Genre> genres) {
         if (genres == null) {
             return;

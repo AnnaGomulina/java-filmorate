@@ -21,4 +21,6 @@ public interface FilmService {
     Collection<Film> findAll();
 
     Film findById(Long id);
+
+    void deleteFilm(Long id);
 }

@@ -90,6 +90,13 @@ public class FilmServiceImpl implements FilmService {
         return filmStorage.get(id);
     }
 
+    @Override
+    public void deleteFilm(Long id) {
+        checkFilmExists(id);
+        log.info("Фильм с id {} удален", id);
+        filmStorage.delete(id);
+    }
+
     private void validate(Film film) {
         if (film.getName() == null || film.getName().isBlank()) {
             log.error("Название не может быть пустым");

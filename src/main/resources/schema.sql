@@ -27,19 +27,19 @@ CREATE TABLE IF NOT EXISTS users(
 
 CREATE TABLE IF NOT EXISTS film_genre(
 	genre_id INTEGER NOT NULL REFERENCES genre(id),
-	film_id INTEGER NOT NULL REFERENCES film(id),
+	film_id INTEGER NOT NULL REFERENCES film(id) ON DELETE CASCADE,
 	PRIMARY KEY (film_id, genre_id)
 );
 
 CREATE TABLE IF NOT EXISTS friendship(
-	from_user_id INTEGER NOT NULL REFERENCES users(id),
-	to_user_id INTEGER NOT NULL REFERENCES users(id),
+	from_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	to_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 	PRIMARY KEY(from_user_id, to_user_id)
 );
 
 CREATE TABLE IF NOT EXISTS film_like(
-	film_id INTEGER NOT NULL REFERENCES film(id),
-	user_id INTEGER NOT NULL REFERENCES users(id),
+	film_id INTEGER NOT NULL REFERENCES film(id) ON DELETE CASCADE,
+	user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 	PRIMARY KEY(film_id, user_id)
 );
 
@@ -62,4 +62,3 @@ CREATE TABLE IF NOT EXISTS review_like(
 MERGE INTO mpa KEY(id) VALUES (1, 'G'), (2, 'PG'), (3, 'PG-13'), (4, 'R'), (5, 'NC-17');
 
 MERGE INTO genre KEY(id) VALUES (1, 'Комедия'), (2, 'Драма'), (3, 'Мультфильм'), (4, 'Триллер'), (5, 'Документальный'), (6, 'Боевик');
-
