@@ -21,4 +21,6 @@ public interface FilmService {
     Collection<Film> findAll();
 
     Film findById(Long id);
+
+    Collection<Film> getFilmsByDirector(Long directorId, String sortBy);
 }

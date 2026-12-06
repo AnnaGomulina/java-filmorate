@@ -4,6 +4,7 @@ import org.springframework.stereotype.Component;
 import ru.yandex.practicum.filmorate.model.film.Film;
 
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -58,5 +59,17 @@ public class InMemoryFilmStorage implements FilmStorage {
         if (film != null) {
             film.getLikes().remove(userId);
         }
+    }
+
+    @Override
+    public Collection<Film> getFilmsByDirector(Long directorId, String sortBy) {
+        Comparator<Film> comparator = "year".equals(sortBy)
+                ? Comparator.comparing(Film::getReleaseDate).thenComparing(Film::getId)
+                : Comparator.comparing((Film film) -> film.getLikes().size()).reversed().thenComparing(Film::getId);
+        return films.values().stream()
+                .filter(film -> film.getDirectors() != null && film.getDirectors().stream()
+                        .anyMatch(director -> director.getId().equals(directorId)))
+                .sorted(comparator)
+                .toList();
     }
 }

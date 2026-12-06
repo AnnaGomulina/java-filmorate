@@ -6,6 +6,7 @@ import ru.yandex.practicum.filmorate.exception.ConditionsNotMetException;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.model.film.Film;
 import ru.yandex.practicum.filmorate.service.FilmServiceImpl;
+import ru.yandex.practicum.filmorate.storage.InMemoryDirectorStorage;
 import ru.yandex.practicum.filmorate.storage.InMemoryFilmStorage;
 import ru.yandex.practicum.filmorate.storage.InMemoryGenreStorage;
 import ru.yandex.practicum.filmorate.storage.InMemoryMpaStorage;
@@ -23,7 +24,8 @@ class FilmControllerTest {
     @BeforeEach
     void setUp() {
         filmController = new FilmController(new FilmServiceImpl(new InMemoryFilmStorage(),
-                new InMemoryUserStorage(), new InMemoryMpaStorage(), new InMemoryGenreStorage()));
+                new InMemoryUserStorage(), new InMemoryMpaStorage(), new InMemoryGenreStorage(),
+                new InMemoryDirectorStorage()));
     }
 
     private Film createValidFilm() {

@@ -6,6 +6,7 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+import ru.yandex.practicum.filmorate.model.film.Director;
 import ru.yandex.practicum.filmorate.model.film.Film;
 import ru.yandex.practicum.filmorate.model.film.Genre;
 
@@ -42,6 +43,7 @@ public class FilmDbStorage implements FilmStorage {
         }, keyHolder);
         long id = keyHolder.getKey().longValue();
         saveGenres(id, film.getGenres());
+        saveDirectors(id, film.getDirectors());
         return id;
     }
 
@@ -54,6 +56,8 @@ public class FilmDbStorage implements FilmStorage {
                 film.getMpa() == null ? null : film.getMpa().getId(), film.getId());
         jdbcTemplate.update("DELETE FROM film_genre WHERE film_id = ?", film.getId());
         saveGenres(film.getId(), film.getGenres());
+        jdbcTemplate.update("DELETE FROM film_director WHERE film_id = ?", film.getId());
+        saveDirectors(film.getId(), film.getDirectors());
         return get(film.getId());
     }
 
@@ -90,6 +94,29 @@ public class FilmDbStorage implements FilmStorage {
         jdbcTemplate.update("DELETE FROM film_like WHERE film_id = ? AND user_id = ?", filmId, userId);
     }
 
+    @Override
+    public Collection<Film> getFilmsByDirector(Long directorId, String sortBy) {
+        String query;
+        if ("year".equals(sortBy)) {
+            query = "SELECT f.*, m.name AS mpa_name FROM film f "
+                    + "LEFT JOIN mpa m ON f.mpa_id = m.id "
+                    + "JOIN film_director fd ON fd.film_id = f.id "
+                    + "WHERE fd.director_id = ? "
+                    + "ORDER BY f.release_date";
+        } else {
+            query = "SELECT f.*, m.name AS mpa_name FROM film f "
+                    + "LEFT JOIN mpa m ON f.mpa_id = m.id "
+                    + "JOIN film_director fd ON fd.film_id = f.id "
+                    + "LEFT JOIN film_like fl ON fl.film_id = f.id "
+                    + "WHERE fd.director_id = ? "
+                    + "GROUP BY f.id, m.name "
+                    + "ORDER BY COUNT(fl.user_id) DESC";
+        }
+        return jdbcTemplate.query(query, new FilmRowMapper(), directorId).stream()
+                .map(this::enrich)
+                .toList();
+    }
+
     private void saveGenres(Long filmId, Collection<Genre> genres) {
         if (genres == null) {
             return;
@@ -100,11 +127,25 @@ public class FilmDbStorage implements FilmStorage {
         }
     }
 
+    private void saveDirectors(Long filmId, Collection<Director> directors) {
+        if (directors == null) {
+            return;
+        }
+        for (Director director : directors) {
+            jdbcTemplate.update("MERGE INTO film_director(film_id, director_id) KEY(film_id, director_id) VALUES(?, ?)",
+                    filmId, director.getId());
+        }
+    }
+
     private Film enrich(Film film) {
         film.setGenres(new LinkedHashSet<>(jdbcTemplate.query(
                 "SELECT g.id, g.name FROM genre g "
                         + "JOIN film_genre fg ON fg.genre_id = g.id WHERE fg.film_id = ? ORDER BY g.id",
                 (rs, rowNum) -> new Genre(rs.getLong("id"), rs.getString("name")), film.getId())));
+        film.setDirectors(new LinkedHashSet<>(jdbcTemplate.query(
+                "SELECT d.id, d.name FROM director d "
+                        + "JOIN film_director fd ON fd.director_id = d.id WHERE fd.film_id = ? ORDER BY d.id",
+                (rs, rowNum) -> new Director(rs.getLong("id"), rs.getString("name")), film.getId())));
         film.setLikes(new HashSet<>(jdbcTemplate.queryForList(
                 "SELECT user_id FROM film_like WHERE film_id = ?", Long.class, film.getId())));
         return film;

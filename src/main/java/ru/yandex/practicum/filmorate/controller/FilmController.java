@@ -51,4 +51,10 @@ public class FilmController {
     public Film getFilm(@PathVariable Long id) {
         return filmService.findById(id);
     }
+
+    @GetMapping("/director/{directorId}")
+    public Collection<Film> getFilmsByDirector(@PathVariable Long directorId,
+                                               @RequestParam(required = false) String sortBy) {
+        return filmService.getFilmsByDirector(directorId, sortBy);
+    }
 }

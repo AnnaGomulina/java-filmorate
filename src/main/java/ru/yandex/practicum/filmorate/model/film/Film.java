@@ -17,5 +17,6 @@ public class Film {
     Long duration;
     Set<Long> likes = new HashSet<>();
     Set<Genre> genres = new HashSet<>();
+    Set<Director> directors = new HashSet<>();
     Mpa mpa;
 }
