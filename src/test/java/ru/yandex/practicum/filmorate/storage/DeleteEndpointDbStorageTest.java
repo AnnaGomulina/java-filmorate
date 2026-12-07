@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.jdbc.JdbcTest;
 import org.springframework.context.annotation.Import;
+import ru.yandex.practicum.filmorate.model.Review;
 import ru.yandex.practicum.filmorate.model.User;
 import ru.yandex.practicum.filmorate.model.film.Film;
 import ru.yandex.practicum.filmorate.model.film.Genre;
@@ -18,11 +19,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @JdbcTest
 @AutoConfigureTestDatabase
-@Import({FilmDbStorage.class, UserDbStorage.class})
+@Import({FilmDbStorage.class, UserDbStorage.class, ReviewDbStorage.class})
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 class DeleteEndpointDbStorageTest {
     private final FilmDbStorage filmStorage;
     private final UserDbStorage userStorage;
+    private final ReviewDbStorage reviewStorage;
 
     @Test
     void deleteFilmAndDeleteUserCascadeCleanly() {
@@ -42,10 +44,20 @@ class DeleteEndpointDbStorageTest {
         long filmId = filmStorage.put(film);
         filmStorage.addLike(filmId, u1Id);
 
+        Review review = new Review();
+        review.setContent("Great film");
+        review.setIsPositive(true);
+        review.setUserId(u2Id);
+        review.setFilmId(filmId);
+        long reviewId = reviewStorage.put(review);
+        reviewStorage.addReaction(reviewId, u1Id, true);
+        assertThat(reviewStorage.get(reviewId).getUseful()).isEqualTo(1L);
+
         userStorage.delete(u1Id);
         assertThat(userStorage.containsKey(u1Id)).isFalse();
         assertThat(userStorage.getFriends(u2Id)).isEmpty();
         assertThat(filmStorage.get(filmId).getLikes()).isEmpty();
+        assertThat(reviewStorage.get(reviewId).getUseful()).isEqualTo(0L);
 
         filmStorage.delete(filmId);
         assertThat(filmStorage.containsKey(filmId)).isFalse();
