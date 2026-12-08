@@ -6,9 +6,11 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.filmorate.exception.ConditionsNotMetException;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
+import ru.yandex.practicum.filmorate.model.film.Director;
 import ru.yandex.practicum.filmorate.model.film.Film;
 import ru.yandex.practicum.filmorate.model.film.Genre;
 import ru.yandex.practicum.filmorate.model.film.Mpa;
+import ru.yandex.practicum.filmorate.storage.DirectorStorage;
 import ru.yandex.practicum.filmorate.storage.FilmStorage;
 import ru.yandex.practicum.filmorate.storage.GenreStorage;
 import ru.yandex.practicum.filmorate.storage.MpaStorage;
@@ -16,7 +18,6 @@ import ru.yandex.practicum.filmorate.storage.UserStorage;
 
 import java.time.LocalDate;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.LinkedHashSet;
 
 @Slf4j
@@ -31,6 +32,8 @@ public class FilmServiceImpl implements FilmService {
     private final MpaStorage mpaStorage;
     @Qualifier("genreDbStorage")
     private final GenreStorage genreStorage;
+    @Qualifier("directorDbStorage")
+    private final DirectorStorage directorStorage;
 
     @Override
     public void addLike(Long filmId, Long userId) {
@@ -49,19 +52,20 @@ public class FilmServiceImpl implements FilmService {
     }
 
     @Override
-    public Collection<Film> popularFilms(Long count) {
-        log.info("Популярные фильмы {}", count);
-        return filmStorage.getAll().stream()
-                .sorted(Comparator.comparing((Film film) -> film.getLikes().size()).reversed()
-                        .thenComparing(Film::getId))
-                .limit(count)
-                .toList();
+    public Collection<Film> popularFilms(Long count, Long genreId, Integer year) {
+        if (count < 0) {
+            log.error("Количество фильмов не может быть отрицательным");
+            throw new ConditionsNotMetException("Количество фильмов не может быть отрицательным");
+        }
+        log.info("Популярные фильмы: количество {}, жанр {}, год {}", count, genreId, year);
+        return filmStorage.getPopular(genreId, year, count);
     }
 
     @Override
     public Film addFilm(Film film) {
         validate(film);
         checkMpaAndGenres(film);
+        checkDirectors(film);
         film.setId(filmStorage.put(film));
         log.info("Фильм добавлен успешно");
         return filmStorage.get(film.getId());
@@ -74,6 +78,7 @@ public class FilmServiceImpl implements FilmService {
             throw new NotFoundException(String.format("Фильм с id = %d не найден", newFilm.getId()));
         }
         checkMpaAndGenres(newFilm);
+        checkDirectors(newFilm);
         filmStorage.update(newFilm);
         log.info("Фильм обновлен успешно");
         return filmStorage.get(newFilm.getId());
@@ -95,6 +100,16 @@ public class FilmServiceImpl implements FilmService {
         checkFilmExists(id);
         log.info("Фильм с id {} удален", id);
         filmStorage.delete(id);
+      
+    public Collection<Film> getFilmsByDirector(Long directorId, String sortBy) {
+        if (!directorStorage.containsKey(directorId)) {
+            throw new NotFoundException(String.format("Режиссёр с id = %d не найден", directorId));
+        }
+        if (!"year".equals(sortBy) && !"likes".equals(sortBy)) {
+            throw new ConditionsNotMetException("Некорректный параметр сортировки: " + sortBy);
+        }
+        log.info("Запрошены фильмы режиссёра с id {} с сортировкой {}", directorId, sortBy);
+        return filmStorage.getFilmsByDirector(directorId, sortBy);
     }
 
     private void validate(Film film) {
@@ -137,6 +152,22 @@ public class FilmServiceImpl implements FilmService {
                 validated.add(found);
             }
             film.setGenres(validated);
+        }
+    }
+
+    private void checkDirectors(Film film) {
+        if (film.getDirectors() != null) {
+            LinkedHashSet<Director> validated = new LinkedHashSet<>();
+            for (Director director : film.getDirectors()) {
+                Director found = directorStorage.get(director.getId());
+                if (found == null) {
+                    throw new NotFoundException(String.format("Режиссёр с id = %d не найден", director.getId()));
+                }
+                validated.add(found);
+            }
+            film.setDirectors(validated);
+        } else {
+            film.setDirectors(new LinkedHashSet<>());
         }
     }
 

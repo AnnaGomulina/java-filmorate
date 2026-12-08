@@ -28,8 +28,10 @@ public class FilmController {
     }
 
     @GetMapping("/popular")
-    public Collection<Film> popular10Films(@RequestParam(defaultValue = "10") Long count) {
-        return filmService.popularFilms(count);
+    public Collection<Film> popularFilms(@RequestParam(defaultValue = "10") Long count,
+                                         @RequestParam(required = false) Long genreId,
+                                         @RequestParam(required = false) Integer year) {
+        return filmService.popularFilms(count, genreId, year);
     }
 
     @PostMapping
@@ -55,5 +57,10 @@ public class FilmController {
     @DeleteMapping("/{filmId}")
     public void deleteFilm(@PathVariable Long filmId) {
         filmService.deleteFilm(filmId);
+      
+    @GetMapping("/director/{directorId}")
+    public Collection<Film> getFilmsByDirector(@PathVariable Long directorId,
+                                               @RequestParam(required = false) String sortBy) {
+        return filmService.getFilmsByDirector(directorId, sortBy);
     }
 }
