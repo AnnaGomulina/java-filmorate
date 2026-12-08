@@ -23,6 +23,6 @@ public interface FilmService {
     Film findById(Long id);
 
     void deleteFilm(Long id);
-  
+
     Collection<Film> getFilmsByDirector(Long directorId, String sortBy);
 }

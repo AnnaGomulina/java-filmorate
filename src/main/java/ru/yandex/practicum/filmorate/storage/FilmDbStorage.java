@@ -134,7 +134,9 @@ public class FilmDbStorage implements FilmStorage {
         jdbcTemplate.update("DELETE FROM film_genre WHERE film_id = ?", id);
         jdbcTemplate.update("DELETE FROM film_like WHERE film_id = ?", id);
         jdbcTemplate.update("DELETE FROM film WHERE id = ?", id);
-      
+    }
+
+    @Override
     public Collection<Film> getFilmsByDirector(Long directorId, String sortBy) {
         String query;
         if ("year".equals(sortBy)) {
