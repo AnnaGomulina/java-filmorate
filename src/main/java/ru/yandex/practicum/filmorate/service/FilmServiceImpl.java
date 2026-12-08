@@ -96,6 +96,13 @@ public class FilmServiceImpl implements FilmService {
     }
 
     @Override
+    public void deleteFilm(Long id) {
+        checkFilmExists(id);
+        log.info("Фильм с id {} удален", id);
+        filmStorage.delete(id);
+    }
+
+    @Override
     public Collection<Film> getFilmsByDirector(Long directorId, String sortBy) {
         if (!directorStorage.containsKey(directorId)) {
             throw new NotFoundException(String.format("Режиссёр с id = %d не найден", directorId));

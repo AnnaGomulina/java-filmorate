@@ -141,6 +141,19 @@ public class UserServiceImpl implements UserService {
                 .toList();
     }
 
+    @Override
+    public User findById(Long id) {
+        checkUserExists(id);
+        return userStorage.get(id);
+    }
+
+    @Override
+    public void deleteUser(Long id) {
+        checkUserExists(id);
+        log.info("Пользователь с id {} удален", id);
+        userStorage.delete(id);
+    }
+
     private Set<Long> getLikedFilmIds(Long userId, Collection<Film> films) {
         Set<Long> likedFilmIds = new HashSet<>();
 

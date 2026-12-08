@@ -24,4 +24,8 @@ public interface UserService {
     Collection<User> usersFriends(Long id);
 
     Collection<Film> getRecommendations(Long userId);
+
+    User findById(Long id);
+
+    void deleteUser(Long id);
 }

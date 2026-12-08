@@ -67,6 +67,11 @@ public class InMemoryFilmStorage implements FilmStorage {
     }
 
     @Override
+    public void delete(Long id) {
+        films.remove(id);
+    }
+
+    @Override
     public Collection<Film> getFilmsByDirector(Long directorId, String sortBy) {
         Comparator<Film> comparator = "year".equals(sortBy)
                 ? Comparator.comparing(Film::getReleaseDate).thenComparing(Film::getId)

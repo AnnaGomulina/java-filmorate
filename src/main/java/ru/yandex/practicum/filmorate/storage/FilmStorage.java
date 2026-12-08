@@ -21,5 +21,7 @@ public interface FilmStorage {
 
     void removeLike(Long filmId, Long userId);
 
+    void delete(Long id);
+
     Collection<Film> getFilmsByDirector(Long directorId, String sortBy);
 }
