@@ -46,6 +46,11 @@ public class InMemoryFilmStorage implements FilmStorage {
     }
 
     @Override
+    public Collection<Film> getPopular(Long genreId, Integer year, Long count) {
+        throw new UnsupportedOperationException("getPopular не поддерживается в InMemoryFilmStorage");
+    }
+
+    @Override
     public void addLike(Long filmId, Long userId) {
         Film film = films.get(filmId);
         if (film != null) {

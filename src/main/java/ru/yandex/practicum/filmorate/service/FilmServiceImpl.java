@@ -18,7 +18,6 @@ import ru.yandex.practicum.filmorate.storage.UserStorage;
 
 import java.time.LocalDate;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.LinkedHashSet;
 
 @Slf4j
@@ -53,13 +52,13 @@ public class FilmServiceImpl implements FilmService {
     }
 
     @Override
-    public Collection<Film> popularFilms(Long count) {
-        log.info("Популярные фильмы {}", count);
-        return filmStorage.getAll().stream()
-                .sorted(Comparator.comparing((Film film) -> film.getLikes().size()).reversed()
-                        .thenComparing(Film::getId))
-                .limit(count)
-                .toList();
+    public Collection<Film> popularFilms(Long count, Long genreId, Integer year) {
+        if (count < 0) {
+            log.error("Количество фильмов не может быть отрицательным");
+            throw new ConditionsNotMetException("Количество фильмов не может быть отрицательным");
+        }
+        log.info("Популярные фильмы: количество {}, жанр {}, год {}", count, genreId, year);
+        return filmStorage.getPopular(genreId, year, count);
     }
 
     @Override

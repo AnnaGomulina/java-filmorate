@@ -2,6 +2,7 @@ package ru.yandex.practicum.filmorate.storage;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
@@ -15,13 +16,17 @@ import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.sql.Types;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
 
 @RequiredArgsConstructor
 @Repository
 public class FilmDbStorage implements FilmStorage {
     private final JdbcTemplate jdbcTemplate;
+    private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 
     @Override
     @Transactional
@@ -81,6 +86,35 @@ public class FilmDbStorage implements FilmStorage {
         return jdbcTemplate.query(query, new FilmRowMapper()).stream()
                 .map(this::enrich)
                 .toList();
+    }
+
+    @Override
+    public Collection<Film> getPopular(Long genreId, Integer year, Long count) {
+        String idsQuery = """
+                SELECT f.id
+                FROM film f
+                LEFT JOIN film_like fl ON fl.film_id = f.id
+                WHERE (? IS NULL OR EXISTS (SELECT 1 FROM film_genre fg
+                                             WHERE fg.film_id = f.id AND fg.genre_id = ?))
+                  AND (? IS NULL OR YEAR(f.release_date) = ?)
+                GROUP BY f.id
+                ORDER BY COUNT(fl.user_id) DESC, f.id
+                LIMIT ?""";
+        List<Long> ids = jdbcTemplate.queryForList(idsQuery, Long.class, genreId, genreId, year, year, count);
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        String filmsQuery = """
+                SELECT f.*, m.name AS mpa_name
+                FROM film f
+                LEFT JOIN mpa m ON f.mpa_id = m.id
+                WHERE f.id IN (:ids)""";
+        List<Film> films = namedParameterJdbcTemplate.query(filmsQuery, Map.of("ids", ids), new FilmRowMapper());
+        Map<Long, Film> filmById = new HashMap<>();
+        for (Film film : films) {
+            filmById.put(film.getId(), enrich(film));
+        }
+        return ids.stream().map(filmById::get).toList();
     }
 
     @Override

@@ -12,7 +12,7 @@ public interface FilmService {
 
     void removeLike(Long filmId, Long userId);
 
-    Collection<Film> popularFilms(Long count);
+    Collection<Film> popularFilms(Long count, Long genreId, Integer year);
 
     Film addFilm(@RequestBody Film film);
 
