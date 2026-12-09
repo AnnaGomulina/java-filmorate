@@ -10,6 +10,9 @@ import ru.yandex.practicum.filmorate.model.film.Film;
 import ru.yandex.practicum.filmorate.service.UserServiceImpl;
 import ru.yandex.practicum.filmorate.storage.InMemoryFilmStorage;
 import ru.yandex.practicum.filmorate.storage.InMemoryUserStorage;
+import ru.yandex.practicum.filmorate.storage.EventStorage;
+
+import static org.mockito.Mockito.mock;
 
 import java.time.LocalDate;
 import java.util.Collection;
@@ -28,6 +31,7 @@ class UserControllerTest {
         controller = new UserController(
                 new UserServiceImpl(
                         new InMemoryUserStorage(),
+                        mock(EventStorage.class),
                         filmStorage
                 )
         );

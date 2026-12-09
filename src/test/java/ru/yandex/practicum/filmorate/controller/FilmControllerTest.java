@@ -6,6 +6,7 @@ import ru.yandex.practicum.filmorate.exception.ConditionsNotMetException;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.model.film.Film;
 import ru.yandex.practicum.filmorate.service.FilmServiceImpl;
+import ru.yandex.practicum.filmorate.storage.EventStorage;
 import ru.yandex.practicum.filmorate.storage.InMemoryDirectorStorage;
 import ru.yandex.practicum.filmorate.storage.InMemoryFilmStorage;
 import ru.yandex.practicum.filmorate.storage.InMemoryGenreStorage;
@@ -16,6 +17,7 @@ import java.time.LocalDate;
 import java.util.Collection;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 
 class FilmControllerTest {
 
@@ -23,9 +25,14 @@ class FilmControllerTest {
 
     @BeforeEach
     void setUp() {
-        filmController = new FilmController(new FilmServiceImpl(new InMemoryFilmStorage(),
-                new InMemoryUserStorage(), new InMemoryMpaStorage(), new InMemoryGenreStorage(),
-                new InMemoryDirectorStorage()));
+        filmController = new FilmController(new FilmServiceImpl(
+                new InMemoryFilmStorage(),
+                new InMemoryUserStorage(),
+                new InMemoryMpaStorage(),
+                new InMemoryGenreStorage(),
+                new InMemoryDirectorStorage(),
+                mock(EventStorage.class)
+        ));
     }
 
     private Film createValidFilm() {
@@ -141,7 +148,10 @@ class FilmControllerTest {
                 ConditionsNotMetException.class,
                 () -> filmController.addFilm(film)
         );
-        assertEquals("Продолжительность фильма должна быть положительным числом", ex.getMessage());
+        assertEquals(
+                "Продолжительность фильма должна быть положительным числом",
+                ex.getMessage()
+        );
     }
 
     @Test
@@ -261,6 +271,9 @@ class FilmControllerTest {
                 ConditionsNotMetException.class,
                 () -> filmController.popularFilms(-1L, null, null)
         );
-        assertEquals("Количество фильмов не может быть отрицательным", ex.getMessage());
+        assertEquals(
+                "Количество фильмов не может быть отрицательным",
+                ex.getMessage()
+        );
     }
 }
