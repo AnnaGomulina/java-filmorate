@@ -7,6 +7,7 @@ import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabas
 import org.springframework.boot.test.autoconfigure.jdbc.JdbcTest;
 import org.springframework.context.annotation.Import;
 import ru.yandex.practicum.filmorate.model.User;
+import ru.yandex.practicum.filmorate.model.film.Director;
 import ru.yandex.practicum.filmorate.model.film.Film;
 import ru.yandex.practicum.filmorate.model.film.Genre;
 import ru.yandex.practicum.filmorate.model.film.Mpa;
@@ -19,11 +20,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @JdbcTest
 @AutoConfigureTestDatabase
-@Import({FilmDbStorage.class, UserDbStorage.class})
+@Import({FilmDbStorage.class, UserDbStorage.class, DirectorDbStorage.class})
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 class FilmDbStorageTest {
     private final FilmDbStorage filmStorage;
     private final UserDbStorage userStorage;
+    private final DirectorDbStorage directorStorage;
 
     private Film newFilm(String name) {
         Film film = new Film();
@@ -260,4 +262,77 @@ class FilmDbStorageTest {
         assertThat(filmStorage.getPopular(null, null, 10L).iterator().next().getLikes())
                 .containsExactly(userId);
     }
+
+    @Test
+    void search_byTitleIgnoringCaseAndSubstring() {
+        long matchingFilm = filmStorage.put(newFilm("Тёмный рыцарь"));
+        filmStorage.put(newFilm("Интерстеллар"));
+
+        assertThat(filmStorage.search("РЫЦАРЬ", Set.of("title")))
+                .extracting(Film::getId)
+                .containsExactly(matchingFilm);
+    }
+
+    @Test
+    void search_byDirectorName() {
+        Director director = new Director(null, "Кристофер Нолан");
+        director.setId(directorStorage.put(director));
+
+        Film film = newFilm("Бэтмен: Начало");
+        film.setDirectors(Set.of(director));
+        long matchingFilm = filmStorage.put(film);
+        filmStorage.put(newFilm("Криминальное чтиво"));
+
+        assertThat(filmStorage.search("нолан", Set.of("director")))
+                .extracting(Film::getId)
+                .containsExactly(matchingFilm);
+    }
+
+    @Test
+    void search_byTitleOrDirectorWithoutDuplicates() {
+        Director director = new Director(null, "Кристофер Нолан");
+        director.setId(directorStorage.put(director));
+
+        Film film = newFilm("Фильм Нолана");
+        film.setDirectors(Set.of(director));
+        long matchingFilm = filmStorage.put(film);
+
+        assertThat(filmStorage.search("нолан", Set.of("title", "director")))
+                .extracting(Film::getId)
+                .containsExactly(matchingFilm);
+    }
+
+    @Test
+    void search_byTitleOrDirectorFindsMatchesInEitherField() {
+        Director director = new Director(null, "Кристофер Нолан");
+        director.setId(directorStorage.put(director));
+
+        long titleMatch = filmStorage.put(newFilm("Фильмы Нолана"));
+
+        Film directorMatch = newFilm("Помни");
+        directorMatch.setDirectors(Set.of(director));
+        long directorMatchId = filmStorage.put(directorMatch);
+
+        assertThat(filmStorage.search("нолан", Set.of("title", "director")))
+                .extracting(Film::getId)
+                .containsExactly(titleMatch, directorMatchId);
+    }
+
+    @Test
+    void search_sortsByLikesDescending() {
+        long lessPopular = filmStorage.put(newFilm("Бэтмен: Начало"));
+        long morePopular = filmStorage.put(newFilm("Возвращение Бэтмена"));
+
+        long user1 = userStorage.put(newUser("пользователь1"));
+        long user2 = userStorage.put(newUser("пользователь2"));
+
+        filmStorage.addLike(morePopular, user1);
+        filmStorage.addLike(morePopular, user2);
+        filmStorage.addLike(lessPopular, user1);
+
+        assertThat(filmStorage.search("бэтмен", Set.of("title")))
+                .extracting(Film::getId)
+                .containsExactly(morePopular, lessPopular);
+    }
+
 }

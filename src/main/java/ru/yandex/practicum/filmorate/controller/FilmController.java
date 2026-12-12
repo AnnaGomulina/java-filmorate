@@ -59,6 +59,11 @@ public class FilmController {
         filmService.deleteFilm(filmId);
     }
 
+    @GetMapping("/search")
+    public Collection<Film> searchFilms(@RequestParam String query, @RequestParam String by) {
+        return filmService.searchFilms(query, by);
+    }
+
     @GetMapping("/director/{directorId}")
     public Collection<Film> getFilmsByDirector(@PathVariable Long directorId,
                                                @RequestParam(required = false) String sortBy) {

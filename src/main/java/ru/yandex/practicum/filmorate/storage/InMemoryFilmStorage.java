@@ -6,7 +6,9 @@ import ru.yandex.practicum.filmorate.model.film.Film;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 @Component
 public class InMemoryFilmStorage implements FilmStorage {
@@ -69,6 +71,24 @@ public class InMemoryFilmStorage implements FilmStorage {
     @Override
     public void delete(Long id) {
         films.remove(id);
+    }
+
+    @Override
+    public Collection<Film> search(String query, Set<String> by) {
+        String searchQuery = query.toLowerCase(Locale.ROOT);
+        Comparator<Film> popularityComparator = Comparator
+                .comparing((Film film) -> film.getLikes().size())
+                .reversed()
+                .thenComparing(Film::getId);
+
+        return films.values().stream()
+                .filter(film -> (by.contains("title")
+                        && film.getName().toLowerCase(Locale.ROOT).contains(searchQuery))
+                        || (by.contains("director") && film.getDirectors() != null
+                        && film.getDirectors().stream().anyMatch(director ->
+                        director.getName().toLowerCase(Locale.ROOT).contains(searchQuery))))
+                .sorted(popularityComparator)
+                .toList();
     }
 
     @Override
