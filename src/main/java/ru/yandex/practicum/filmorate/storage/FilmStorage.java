@@ -27,4 +27,6 @@ public interface FilmStorage {
     Collection<Film> getFilmsByDirector(Long directorId, String sortBy);
 
     Collection<Film> search(String query, Set<String> by);
+
+    Collection<Film> getCommonFilms(Long userId, Long friendId);
 }

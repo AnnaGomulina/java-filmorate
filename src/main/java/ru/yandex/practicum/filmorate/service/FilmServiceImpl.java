@@ -185,6 +185,15 @@ public class FilmServiceImpl implements FilmService {
     }
 
     @Override
+    public Collection<Film> getCommonFilms(Long userId, Long friendId) {
+        checkUserExists(userId);
+        checkUserExists(friendId);
+
+        log.info("Запрошены общие фильмы пользователей с id {} и {}", userId, friendId);
+        return filmStorage.getCommonFilms(userId, friendId);
+    }
+
+    @Override
     public Collection<Film> getFilmsByDirector(Long directorId, String sortBy) {
         if (!directorStorage.containsKey(directorId)) {
             throw new NotFoundException(

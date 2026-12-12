@@ -335,4 +335,27 @@ class FilmDbStorageTest {
                 .containsExactly(morePopular, lessPopular);
     }
 
+
+    @Test
+    void getCommonFilms_returnsIntersectionSortedByPopularity() {
+        long userId = userStorage.put(newUser("commonUser"));
+        long friendId = userStorage.put(newUser("commonFriend"));
+
+        long popularFilm = filmStorage.put(newFilm("Популярный общий фильм"));
+        long lessPopularFilm = filmStorage.put(newFilm("Менее популярный общий фильм"));
+        long notCommonFilm = filmStorage.put(newFilm("Не общий фильм"));
+
+        filmStorage.addLike(popularFilm, userId);
+        filmStorage.addLike(popularFilm, friendId);
+        like(popularFilm, 2);
+
+        filmStorage.addLike(lessPopularFilm, userId);
+        filmStorage.addLike(lessPopularFilm, friendId);
+
+        filmStorage.addLike(notCommonFilm, userId);
+
+        assertThat(filmStorage.getCommonFilms(userId, friendId))
+                .extracting(Film::getId)
+                .containsExactly(popularFilm, lessPopularFilm);
+    }
 }
