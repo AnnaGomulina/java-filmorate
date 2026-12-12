@@ -15,12 +15,15 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.sql.Types;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 @RequiredArgsConstructor
 @Repository
@@ -134,6 +137,33 @@ public class FilmDbStorage implements FilmStorage {
         jdbcTemplate.update("DELETE FROM film_genre WHERE film_id = ?", id);
         jdbcTemplate.update("DELETE FROM film_like WHERE film_id = ?", id);
         jdbcTemplate.update("DELETE FROM film WHERE id = ?", id);
+    }
+
+    @Override
+    public Collection<Film> search(String query, Set<String> by) {
+        List<String> conditions = new ArrayList<>();
+        List<Object> parameters = new ArrayList<>();
+        String searchPattern = "%" + query.toLowerCase(Locale.ROOT) + "%";
+
+        if (by.contains("title")) {
+            conditions.add("LOWER(f.name) LIKE ?");
+            parameters.add(searchPattern);
+        }
+        if (by.contains("director")) {
+            conditions.add("EXISTS (SELECT 1 FROM film_director fd "
+                    + "JOIN director d ON d.id = fd.director_id "
+                    + "WHERE fd.film_id = f.id AND LOWER(d.name) LIKE ?)");
+            parameters.add(searchPattern);
+        }
+
+        String querySql = "SELECT f.*, m.name AS mpa_name FROM film f "
+                + "LEFT JOIN mpa m ON f.mpa_id = m.id WHERE "
+                + String.join(" OR ", conditions)
+                + " ORDER BY (SELECT COUNT(*) FROM film_like fl WHERE fl.film_id = f.id) DESC, f.id";
+
+        return jdbcTemplate.query(querySql, new FilmRowMapper(), parameters.toArray()).stream()
+                .map(this::enrich)
+                .toList();
     }
 
     @Override

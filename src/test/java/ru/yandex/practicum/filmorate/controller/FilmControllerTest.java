@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import ru.yandex.practicum.filmorate.exception.ConditionsNotMetException;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.model.film.Film;
+import ru.yandex.practicum.filmorate.model.film.Director;
 import ru.yandex.practicum.filmorate.service.FilmServiceImpl;
 import ru.yandex.practicum.filmorate.storage.EventStorage;
 import ru.yandex.practicum.filmorate.storage.InMemoryDirectorStorage;
@@ -22,9 +23,11 @@ import static org.mockito.Mockito.mock;
 class FilmControllerTest {
 
     private FilmController filmController;
+    private InMemoryDirectorStorage directorStorage;
 
     @BeforeEach
     void setUp() {
+        directorStorage = new InMemoryDirectorStorage();
         filmController = new FilmController(new FilmServiceImpl(
                 new InMemoryFilmStorage(),
                 new InMemoryUserStorage(),
@@ -274,6 +277,67 @@ class FilmControllerTest {
         assertEquals(
                 "Количество фильмов не может быть отрицательным",
                 ex.getMessage()
+        );
+    }
+
+    @Test
+    void searchFilms_byTitle() {
+        Film first = createValidFilm();
+        first.setName("Тёмный рыцарь");
+        filmController.addFilm(first);
+
+        Film second = createValidFilm();
+        second.setName("Интерстеллар");
+        filmController.addFilm(second);
+
+        assertEquals(1, filmController.searchFilms("рыцарь", "title").size());
+        assertEquals(1, filmController.searchFilms("РЫЦАРЬ", "title").size());
+        assertEquals(1, filmController.searchFilms("интер", "title").size());
+        assertTrue(filmController.searchFilms("аватар", "title").isEmpty());
+    }
+
+    @Test
+    void searchFilms_byDirector() {
+        Director director = new Director(null, "Кристофер Нолан");
+        director.setId(directorStorage.put(director));
+
+        Film first = createValidFilm();
+        first.setDirectors(java.util.Set.of(director));
+        filmController.addFilm(first);
+
+        Film second = createValidFilm();
+        filmController.addFilm(second);
+
+        assertEquals(1, filmController.searchFilms("нолан", "director").size());
+        assertEquals(1, filmController.searchFilms("НОЛАН", "director").size());
+        assertTrue(filmController.searchFilms("спилберг", "director").isEmpty());
+    }
+
+    @Test
+    void searchFilms_byTitleAndDirector() {
+        Director director = new Director(null, "Кристофер Нолан");
+        director.setId(directorStorage.put(director));
+
+        Film film = createValidFilm();
+        film.setName("Нолан: Тёмный рыцарь");
+        film.setDirectors(java.util.Set.of(director));
+        filmController.addFilm(film);
+
+        Film second = createValidFilm();
+        second.setName("Интерстеллар");
+        filmController.addFilm(second);
+
+        assertEquals(1, filmController.searchFilms("рыцарь", "title,director").size());
+        assertEquals(1, filmController.searchFilms("нолан", "title,director").size());
+        assertEquals(1, filmController.searchFilms("интер", "title,director").size());
+        assertTrue(filmController.searchFilms("спилберг", "title,director").isEmpty());
+    }
+
+    @Test
+    void searchFilms_invalidSearchField() {
+        assertThrows(
+                ConditionsNotMetException.class,
+                () -> filmController.searchFilms("тест", "название")
         );
     }
 }

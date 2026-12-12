@@ -25,4 +25,6 @@ public interface FilmService {
     void deleteFilm(Long id);
 
     Collection<Film> getFilmsByDirector(Long directorId, String sortBy);
+
+    Collection<Film> searchFilms(String query, String by);
 }

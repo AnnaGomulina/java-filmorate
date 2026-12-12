@@ -22,8 +22,13 @@ import ru.yandex.practicum.filmorate.storage.MpaStorage;
 import ru.yandex.practicum.filmorate.storage.UserStorage;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -156,6 +161,27 @@ public class FilmServiceImpl implements FilmService {
         checkFilmExists(id);
         log.info("Фильм с id {} удален", id);
         filmStorage.delete(id);
+    }
+
+    @Override
+    public Collection<Film> searchFilms(String query, String by) {
+        if (query == null || query.isBlank()) {
+            return List.of();
+        }
+
+        Set<String> searchFields = Arrays.stream(by == null ? new String[0] : by.split(","))
+                .map(String::trim)
+                .map(value -> value.toLowerCase(Locale.ROOT))
+                .filter(value -> !value.isEmpty())
+                .collect(Collectors.toSet());
+
+        if (searchFields.isEmpty() || !Set.of("title", "director").containsAll(searchFields)) {
+            throw new ConditionsNotMetException(
+                    "Параметр by должен содержать title, director или оба значения"
+            );
+        }
+
+        return filmStorage.search(query.trim(), searchFields);
     }
 
     @Override
