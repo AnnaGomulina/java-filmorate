@@ -167,6 +167,25 @@ public class FilmDbStorage implements FilmStorage {
     }
 
     @Override
+    public Collection<Film> getCommonFilms(Long userId, Long friendId) {
+        String query = """
+                SELECT f.*, m.name AS mpa_name
+                FROM film f
+                LEFT JOIN mpa m ON f.mpa_id = m.id
+                WHERE EXISTS (SELECT 1 FROM film_like fl
+                              WHERE fl.film_id = f.id AND fl.user_id = ?)
+                  AND EXISTS (SELECT 1 FROM film_like fl
+                              WHERE fl.film_id = f.id AND fl.user_id = ?)
+                ORDER BY (SELECT COUNT(*) FROM film_like fl
+                          WHERE fl.film_id = f.id) DESC, f.id
+                """;
+
+        return jdbcTemplate.query(query, new FilmRowMapper(), userId, friendId).stream()
+                .map(this::enrich)
+                .toList();
+    }
+
+    @Override
     public Collection<Film> getFilmsByDirector(Long directorId, String sortBy) {
         String query;
         if ("year".equals(sortBy)) {
