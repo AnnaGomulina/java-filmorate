@@ -33,7 +33,7 @@ class FilmControllerTest {
                 new InMemoryUserStorage(),
                 new InMemoryMpaStorage(),
                 new InMemoryGenreStorage(),
-                new InMemoryDirectorStorage(),
+                directorStorage,
                 mock(EventStorage.class)
         ));
     }
