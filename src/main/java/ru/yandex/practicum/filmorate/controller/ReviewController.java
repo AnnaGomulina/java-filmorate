@@ -13,6 +13,7 @@ import java.util.Collection;
 @RequestMapping("/reviews")
 @RequiredArgsConstructor
 public class ReviewController {
+    private static final String ID_PATH = "/{id}";
     private static final String LIKE_PATH = "/{id}/like/{userId}";
     private static final String DISLIKE_PATH = "/{id}/dislike/{userId}";
 
@@ -28,12 +29,12 @@ public class ReviewController {
         return reviewService.update(review);
     }
 
-    @DeleteMapping("/{id}")
+    @DeleteMapping(ID_PATH)
     public void delete(@PathVariable Long id) {
         reviewService.delete(id);
     }
 
-    @GetMapping("/{id}")
+    @GetMapping(ID_PATH)
     public Review findById(@PathVariable Long id) {
         return reviewService.findById(id);
     }

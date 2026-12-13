@@ -13,6 +13,8 @@ import java.util.Collection;
 @RequestMapping("/directors")
 @RequiredArgsConstructor
 public class DirectorController {
+    private static final String ID_PATH = "/{id}";
+
     private final DirectorService directorService;
 
     @GetMapping
@@ -20,7 +22,7 @@ public class DirectorController {
         return directorService.findAll();
     }
 
-    @GetMapping("/{id}")
+    @GetMapping(ID_PATH)
     public Director getDirector(@PathVariable Long id) {
         return directorService.findById(id);
     }
@@ -35,7 +37,7 @@ public class DirectorController {
         return directorService.update(newDirector);
     }
 
-    @DeleteMapping("/{id}")
+    @DeleteMapping(ID_PATH)
     public void delete(@PathVariable Long id) {
         directorService.delete(id);
     }
