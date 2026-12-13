@@ -84,4 +84,13 @@ public class InMemoryUserStorage implements UserStorage {
                 .map(users::get)
                 .toList();
     }
+
+    @Override
+    public void delete(Long id) {
+        users.remove(id);
+        friendships.remove(id);
+        for (Set<Long> friends : friendships.values()) {
+            friends.remove(id);
+        }
+    }
 }
