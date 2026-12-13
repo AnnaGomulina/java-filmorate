@@ -35,10 +35,6 @@ public class EventDbStorage implements EventStorage {
     public Collection<Event> getFeed(Long userId) {
         String query = "SELECT e.* FROM event e "
                 + "WHERE e.user_id = ? "
-                + "OR e.user_id IN ("
-                + "SELECT f.to_user_id FROM friendship f "
-                + "WHERE f.from_user_id = ?"
-                + ") "
                 + "ORDER BY e.event_id ASC";
 
         return jdbcTemplate.query(query, (rs, rowNum) -> new Event(
@@ -48,6 +44,6 @@ public class EventDbStorage implements EventStorage {
                 EventType.valueOf(rs.getString("event_type")),
                 Operation.valueOf(rs.getString("operation")),
                 rs.getLong("entity_id")
-        ), userId, userId);
+        ), userId);
     }
 }
