@@ -1,66 +1,102 @@
 # java-filmorate
 Template repository for Filmorate project.
 
-## Схема базы данных в QuickDBD 
+## Схема базы данных в dbdiagram.io. 
 
-![схема](Схема БД.svg)
+![схема](Схема%20БД.PNG)
 
-Mpa
--
-id PK integer
-name varchar(200)
+```dbml
+Table mpa {
+id integer [primary key, increment]
+name varchar(200) [not null]
+}
 
-Genre
--
-id PK integer
-name varchar(200)
+Table genre {
+id integer [primary key, increment]
+name varchar(200) [not null]
+}
 
-Film
-------------
-id PK integer
-name varchar(200)
+Table director {
+id integer [primary key, increment]
+name varchar(200) [not null]
+}
+
+Table film {
+id integer [primary key, increment]
+name varchar(200) [not null]
 description varchar(200)
-release_date date
-duration integer
-mpa_id integer FK >- Mpa.id
+release_date date [not null]
+duration integer [not null]
+mpa_id integer
+}
 
-film_genre
-----
-genre_id PK integer FK >- Genre.id
-film_id PK integer FK >- Film.id
+Table users {
+id integer [primary key, increment]
+email varchar(200) [not null, unique]
+login varchar(200) [not null, unique]
+name varchar(200) [not null]
+birthday date [not null]
+}
 
-users
-----
-id PK integer
-email varchar(200)
-login varchar(200)
-name varchar(200)
-birthday date
+Table film_genre {
+genre_id integer [primary key, not null]
+film_id integer [primary key, not null]
+}
 
-friendship
-----
-from_user_id PK integer FK >- users.id
-to_user_id PK integer FK >- users.id
+Table film_director {
+director_id integer [primary key, not null]
+film_id integer [primary key, not null]
+}
 
-film_like
-----
-film_id PK integer FK >- Film.id
-user_id PK integer FK >- users.id
+Table friendship {
+from_user_id integer [primary key, not null]
+to_user_id integer [primary key, not null]
+}
 
-reviews
-------
-review_id PK integer
-content varchar(2000)
-is_positive boolean
-user_id integer FK >- users.id
-film_id integer FK >- Film.id
-useful integer
+Table film_like {
+film_id integer [primary key, not null]
+user_id integer [primary key, not null]
+}
 
-review_like
-----
-review_id PK integer FK >- reviews.review_id
-user_id PK integer FK >- users.id
-is_positive boolean
+Table reviews {
+review_id integer [primary key, increment]
+content varchar(2000) [not null]
+is_positive boolean [not null]
+user_id integer [not null]
+film_id integer [not null]
+useful integer [not null, default: 0]
+}
+
+Table review_like {
+review_id integer [primary key, not null]
+user_id integer [primary key, not null]
+is_positive boolean [not null]
+}
+
+Table event {
+event_id integer [primary key, increment]
+timestamp bigint [not null]
+user_id integer [not null]
+event_type varchar(20) [not null]
+operation varchar(20) [not null]
+entity_id integer [not null]
+}
+
+Ref: film.mpa_id > mpa.id
+Ref: film_genre.genre_id > genre.id
+Ref: film_genre.film_id > film.id [delete: cascade]
+Ref: film_director.director_id > director.id [delete: cascade]
+Ref: film_director.film_id > film.id [delete: cascade]
+Ref: friendship.from_user_id > users.id [delete: cascade]
+Ref: friendship.to_user_id > users.id [delete: cascade]
+Ref: film_like.film_id > film.id [delete: cascade]
+Ref: film_like.user_id > users.id [delete: cascade]
+Ref: reviews.user_id > users.id [delete: cascade]
+Ref: reviews.film_id > film.id [delete: cascade]
+Ref: review_like.review_id > reviews.review_id [delete: cascade]
+Ref: review_like.user_id > users.id [delete: cascade]
+Ref: event.user_id > users.id [delete: cascade]
+```
 
 ## Примеры запросов
 
